@@ -9,7 +9,6 @@ import { eq, sql } from "drizzle-orm";
 import medidasJson from "@/data/medidas.json";
 import vehiclesJson from "@/data/vehicles.json";
 import {
-  gomerias,
   sizes,
   stores,
   vehicleSizes,
@@ -76,25 +75,6 @@ const STORES = [
     plataforma: "api" as const,
   },
 ] as const;
-
-const GOMERIAS_SEED = [
-  {
-    nombre: "Gomería Demo Palermo",
-    localidad: "CABA · Palermo",
-    whatsapp: "5491112345678",
-    plan: "basico" as const,
-    activo: true,
-    email: "demo-palermo@example.com",
-  },
-  {
-    nombre: "Gomería Demo Caballito",
-    localidad: "CABA · Caballito",
-    whatsapp: "5491198765432",
-    plan: "gratis" as const,
-    activo: true,
-    email: null,
-  },
-];
 
 async function main() {
   const url =
@@ -169,17 +149,6 @@ async function main() {
     }
   }
 
-  for (const g of GOMERIAS_SEED) {
-    const existing = await db
-      .select({ id: gomerias.id })
-      .from(gomerias)
-      .where(eq(gomerias.nombre, g.nombre))
-      .limit(1);
-    if (existing.length === 0) {
-      await db.insert(gomerias).values(g);
-    }
-  }
-
   const [{ sizesCount }] = await db
     .select({ sizesCount: sql<number>`count(*)::int` })
     .from(sizes);
@@ -192,15 +161,11 @@ async function main() {
   const [{ vehicleSizesCount }] = await db
     .select({ vehicleSizesCount: sql<number>`count(*)::int` })
     .from(vehicleSizes);
-  const [{ gomeriasCount }] = await db
-    .select({ gomeriasCount: sql<number>`count(*)::int` })
-    .from(gomerias);
 
   console.log(`sizes: ${sizesCount}`);
   console.log(`stores: ${storesCount}`);
   console.log(`vehicles: ${vehiclesCount}`);
   console.log(`vehicle_sizes: ${vehicleSizesCount}`);
-  console.log(`gomerias: ${gomeriasCount}`);
 }
 
 main().catch((err) => {

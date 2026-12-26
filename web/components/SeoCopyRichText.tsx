@@ -19,7 +19,6 @@ const STATIC_ROUTES = new Set([
   "/cuotas",
   "/guias",
   "/informes/precios-neumaticos",
-  "/para-gomerias",
   "/como-ganamos-plata",
 ]);
 

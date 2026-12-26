@@ -13,7 +13,7 @@ Esta carpeta tiene todo para construir el sitio con **Cursor**, paso a paso. Arr
 ## Fases
 - **Fase 1 (01–05)**: sitio con datos de ejemplo, diseño premium, publicado en Vercel. Objetivo: ver cómo queda.
 - **Fase 2 (06–09)**: base de datos Neon + scrapers Python (Scrapling) + cron en GitHub Actions + sitio leyendo datos reales.
-- **Fase 3 (10–13)**: páginas por auto, marca, rodado, cuotas; leads a gomerías; afiliados Mercado Libre; SEO y analítica.
+- **Fase 3 (10–13)**: páginas por auto, marca, rodado, cuotas; afiliados Mercado Libre; SEO y analítica.
 
 ## Requisitos
 - Node.js 20 LTS o superior (`node -v`)

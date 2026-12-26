@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
@@ -9,7 +8,7 @@ export const metadata: Metadata = {
     absolute: `Cómo ganamos plata | ${SITE_NAME_SHORT}`,
   },
   description:
-    "Transparencia: comparador gratis para vos. Ingresos por afiliados (Mercado Libre) y leads a gomerías.",
+    "Transparencia: comparador gratis para vos. Ingresos por afiliados de Mercado Libre.",
   alternates: { canonical: "/como-ganamos-plata" },
   openGraph: {
     title: `Cómo ganamos plata | ${SITE_NAME_SHORT}`,
@@ -52,8 +51,8 @@ export default function ComoGanamosPlataPage() {
             Cómo ganamos plata
           </h1>
           <p className="mt-3 text-tinta-500">
-            El comparador es gratis para vos. Los ingresos vienen de dos lados,
-            sin cambiar el orden de precios.
+            El comparador es gratis para vos. Los ingresos vienen del programa
+            de afiliados, sin cambiar el orden de precios.
           </p>
         </header>
 
@@ -67,23 +66,6 @@ export default function ComoGanamosPlataPage() {
               una comisión del programa de afiliados. Ese link lleva{" "}
               <span className="font-mono text-xs">rel=&quot;sponsored&quot;</span>
               . El precio que ves es el de la publicación; no te cobramos de más.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-lg font-semibold text-tinta-900">
-              Leads a gomerías
-            </h2>
-            <p className="mt-2 text-sm text-tinta-500">
-              Si pedís presupuesto con colocación, pasamos tu contacto a una
-              gomería de tu zona. Ellas pagan por esos pedidos. Detalle en{" "}
-              <Link
-                href="/para-gomerias"
-                className="font-medium text-accion-600 hover:text-accion-700"
-              >
-                para gomerías
-              </Link>
-              .
             </p>
           </section>
 

@@ -105,14 +105,6 @@ export function Footer() {
                 Marcas
               </Link>
             </li>
-            <li>
-              <Link
-                href="/para-gomerias"
-                className="inline-flex h-10 items-center transition-colors hover:text-papel"
-              >
-                Para gomerías
-              </Link>
-            </li>
           </ul>
         </div>
 
