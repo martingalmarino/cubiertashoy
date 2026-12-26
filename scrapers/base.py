@@ -21,6 +21,7 @@ from tenacity import (
     wait_exponential,
 )
 
+from link_detectors import is_valid_offer_url
 from parser import ParsedTitulo, size_slug
 
 log = logging.getLogger("scrapers")
@@ -226,6 +227,8 @@ class Scraper:
 
         Lista vacía → no toca la DB (conserva últimos precios buenos).
         Nunca pone `activo=false` ni borra productos ausentes del scrape.
+        Si la URL es válida para la tienda, limpia hidden_reason (reactiva
+        productos ocultos por dead_link / bad_url_fravega).
         """
         if self.dry_run:
             for o in offers:
@@ -273,14 +276,22 @@ class Scraper:
                         continue
                     size_id = size_row[0]
 
+                    url_ok = is_valid_offer_url(self.store_slug, o.url)
                     cur.execute(
                         """
                         INSERT INTO products (
                           store_id, external_id, url, affiliate_url, marca, modelo, size_id,
                           indice_carga, indice_velocidad, unidades_por_paquete,
-                          titulo_original, activo, first_seen, last_seen
+                          titulo_original, activo,
+                          hidden_reason, link_status, link_fail_streak, link_checked_at,
+                          first_seen, last_seen
                         ) VALUES (
-                          %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, true, now(), now()
+                          %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, true,
+                          NULL,
+                          CASE WHEN %s THEN 'ok' ELSE NULL END,
+                          0,
+                          CASE WHEN %s THEN now() ELSE NULL END,
+                          now(), now()
                         )
                         ON CONFLICT (store_id, external_id) DO UPDATE SET
                           url = EXCLUDED.url,
@@ -293,7 +304,23 @@ class Scraper:
                           unidades_por_paquete = EXCLUDED.unidades_por_paquete,
                           titulo_original = EXCLUDED.titulo_original,
                           activo = true,
-                          last_seen = now()
+                          last_seen = now(),
+                          hidden_reason = CASE
+                            WHEN %s THEN NULL
+                            ELSE products.hidden_reason
+                          END,
+                          link_status = CASE
+                            WHEN %s THEN 'ok'
+                            ELSE products.link_status
+                          END,
+                          link_fail_streak = CASE
+                            WHEN %s THEN 0
+                            ELSE products.link_fail_streak
+                          END,
+                          link_checked_at = CASE
+                            WHEN %s THEN now()
+                            ELSE products.link_checked_at
+                          END
                         RETURNING id
                         """,
                         (
@@ -308,6 +335,12 @@ class Scraper:
                             o.parsed.indice_velocidad,
                             o.parsed.unidades_por_paquete,
                             o.titulo_original,
+                            url_ok,  # INSERT link_status
+                            url_ok,  # INSERT link_checked_at
+                            url_ok,  # UPDATE hidden_reason
+                            url_ok,  # UPDATE link_status
+                            url_ok,  # UPDATE link_fail_streak
+                            url_ok,  # UPDATE link_checked_at
                         ),
                     )
                     product_id = cur.fetchone()[0]

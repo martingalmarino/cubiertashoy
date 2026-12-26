@@ -37,6 +37,11 @@ CREATE TABLE products (
   unidades_por_paquete INTEGER NOT NULL DEFAULT 1,
   titulo_original TEXT,
   activo BOOLEAN NOT NULL DEFAULT TRUE,
+  -- Si no es NULL, fuera de la UI (ofertas/conteos/sitemap) hasta scrape con URL válida.
+  hidden_reason TEXT,
+  link_status TEXT, -- ok | broken | unknown
+  link_checked_at TIMESTAMPTZ,
+  link_fail_streak INTEGER NOT NULL DEFAULT 0,
   first_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (store_id, external_id)
@@ -85,6 +90,7 @@ SELECT
 FROM price_snapshots ps
 JOIN products p ON p.id = ps.product_id
 WHERE p.activo = TRUE
+  AND p.hidden_reason IS NULL
   AND COALESCE(ps.en_stock, TRUE) = TRUE
   AND NOT (
     COALESCE(p.titulo_original, '') ~* '(^|[^[:alnum:]])(cadena|cadenas|snow[[:space:]]*chain|kit[[:space:]]+de[[:space:]]+cadenas?|juego[[:space:]]+de[[:space:]]+cadenas?|cadenas?[[:space:]]+para[[:space:]]+nieve|nieve[[:space:]]+y[[:space:]]+barro|cadena[[:space:]]+nieve|llantas?[[:space:]]+aleaci[oó]n|^llanta|c[aá]maras?)([^[:alnum:]]|$)'

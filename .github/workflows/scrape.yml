@@ -89,3 +89,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python health.py
+
+      # No bloquea el scrape: 404/soft-404 → hidden_reason tras 2 fallos.
+      - name: Link check
+        if: always()
+        continue-on-error: true
+        working-directory: scrapers
+        run: python link_check.py --apply --limit 150
