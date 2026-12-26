@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { getMedidas } from "@/lib/data";
+import { getMedidas, getOfertas, RODADOS } from "@/lib/data";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function MedidasIndexPage() {
+export default async function MedidasIndexPage() {
   const medidas = [...getMedidas()].sort((a, b) => {
     if (a.rodado !== b.rodado) return a.rodado - b.rodado;
     if (a.ancho !== b.ancho) return a.ancho - b.ancho;
@@ -35,6 +35,21 @@ export default function MedidasIndexPage() {
   }
 
   const rodados = [...byRodado.keys()].sort((a, b) => a - b);
+  const rodadosConPagina = new Set<number>(RODADOS);
+  // Solo linkear /rodado/{n} si la ruta existe (13–18) y hay ofertas.
+  const linkable = new Set<number>();
+  await Promise.all(
+    RODADOS.map(async (r) => {
+      const list = byRodado.get(r) ?? [];
+      for (const m of list) {
+        if ((await getOfertas(m.slug)).length > 0) {
+          linkable.add(r);
+          return;
+        }
+      }
+    })
+  );
+
   const base = getSiteUrl();
 
   const breadcrumbLd = {
@@ -86,6 +101,8 @@ export default function MedidasIndexPage() {
         <div className="mt-10 space-y-12">
           {rodados.map((r) => {
             const list = byRodado.get(r) ?? [];
+            const showRodadoLink =
+              rodadosConPagina.has(r) && linkable.has(r);
             return (
               <section key={r} id={`rodado-${r}`} aria-labelledby={`h-r${r}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -95,12 +112,14 @@ export default function MedidasIndexPage() {
                   >
                     Rodado R{r}
                   </h2>
-                  <Link
-                    href={`/rodado/${r}`}
-                    className="text-sm font-medium text-accion-600 hover:text-accion-700 focus-visible:ring-2 focus-visible:ring-accion-600"
-                  >
-                    Ver rodado R{r}
-                  </Link>
+                  {showRodadoLink ? (
+                    <Link
+                      href={`/rodado/${r}`}
+                      className="text-sm font-medium text-accion-600 hover:text-accion-700 focus-visible:ring-2 focus-visible:ring-accion-600"
+                    >
+                      Ver rodado R{r}
+                    </Link>
+                  ) : null}
                 </div>
                 <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {list.map((m) => (

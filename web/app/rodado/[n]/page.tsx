@@ -32,7 +32,11 @@ export async function generateMetadata({
   const { n } = await params;
   const rodado = Number(n);
   if (!RODADOS.includes(rodado as (typeof RODADOS)[number])) {
-    return { title: "Rodado no encontrado" };
+    // Un solo robots: noindex (evita index,follow del layout + noindex del 404).
+    return {
+      title: "Rodado no encontrado",
+      robots: { index: false, follow: false },
+    };
   }
   const medidas = await getMedidasPorRodado(rodado);
   const total = medidas.reduce((a, m) => a + m.ofertasCount, 0);
@@ -49,7 +53,7 @@ export async function generateMetadata({
     title: { absolute: title },
     description,
     alternates: { canonical: `/rodado/${rodado}` },
-    robots: thin ? { index: false, follow: true } : undefined,
+    robots: thin ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: { title, description, locale: "es_AR", type: "website" },
   };
 }

@@ -4,7 +4,7 @@ import medidasJson from "@/data/medidas.json";
 import ofertasJson from "@/data/ofertas-ejemplo.json";
 import vehiclesJson from "@/data/vehicles.json";
 import { displayMarcaNombre, marcaToSlug } from "@/lib/marca-nombre";
-import { filterTireOfertas } from "@/lib/oferta-tire";
+import { ACCESSORY_SQL_REGEX, filterTireOfertas } from "@/lib/oferta-tire";
 import { percentile } from "@/lib/stats";
 import type {
   AutoMedida,
@@ -112,7 +112,8 @@ function rowToOferta(row: DbOfferRow): Oferta {
     actualizadoHaceHoras: hoursSince(captured),
     ejemplo: false,
     tituloOriginal: row.titulo_original ?? undefined,
-    unidadesPorPaquete: row.unidades_por_paquete ?? undefined,
+    // Scrapers ya guardan precio unitario; no re-dividir en filterTireOfertas.
+    unidadesPorPaquete: 1,
   };
 }
 
@@ -169,17 +170,33 @@ async function fetchHistorialFromDb(
 
   try {
     const sql = neon(url);
+    // Historial desde snapshots, excluyendo accesorios (cadenas, etc.).
+    // No usamos size_daily_stats acá: esa vista aún puede incluir accesorios
+    // hasta el próximo refresh con el filtro en schema.sql.
+    const accessoryRe = `(^|[^[:alnum:]])(${ACCESSORY_SQL_REGEX})([^[:alnum:]]|$)`;
     const rows = (await sql`
       SELECT
         sz.slug AS size_slug,
-        sds.dia,
-        sds.mediana,
-        sds.min,
-        sds.max
-      FROM size_daily_stats sds
-      JOIN sizes sz ON sz.id = sds.size_id
-      WHERE sz.slug = ${slug}
-      ORDER BY sds.dia ASC
+        (ps.captured_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date AS dia,
+        MIN(ps.precio_unitario_efectivo) AS min,
+        PERCENTILE_CONT(0.5) WITHIN GROUP (
+          ORDER BY ps.precio_unitario_efectivo
+        )::INTEGER AS mediana,
+        MAX(ps.precio_unitario_efectivo) AS max
+      FROM price_snapshots ps
+      JOIN products p ON p.id = ps.product_id
+      JOIN sizes sz ON sz.id = p.size_id
+      WHERE p.activo = TRUE
+        AND sz.slug = ${slug}
+        AND NOT (
+          COALESCE(p.titulo_original, '') ~* ${accessoryRe}
+          OR COALESCE(p.modelo, '') ~* ${accessoryRe}
+          OR COALESCE(p.marca, '') ~* ${accessoryRe}
+        )
+      GROUP BY
+        sz.slug,
+        (ps.captured_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
+      ORDER BY dia ASC
     `) as DbHistRow[];
 
     return rows.map((r) => {

@@ -22,39 +22,15 @@ import {
   isExampleData,
   pickDefaultVehicleSize,
 } from "@/lib/data";
+import { autoSeo } from "@/lib/auto-seo";
 import { formatARS } from "@/lib/format";
 import { faqPageJsonLd, resolveSeoCopy } from "@/lib/seo-copy";
-import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
+import { getSiteUrl } from "@/lib/site";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ version?: string; anio?: string }>;
 };
-
-function autoSeo(input: {
-  label: string;
-  modelo: string;
-  medidaLabel: string;
-  rodado: number | null;
-  desde: number | null;
-}) {
-  const desdeLabel = input.desde != null ? formatARS(input.desde) : null;
-  const title =
-    desdeLabel != null
-      ? `Cubiertas para ${input.modelo}: medida ${input.medidaLabel} y precios desde ${desdeLabel} | ${SITE_NAME_SHORT}`
-      : `Cubiertas para ${input.modelo}: medida ${input.medidaLabel} | ${SITE_NAME_SHORT}`;
-  const rodadoBit =
-    input.rodado != null ? ` (rodado ${input.rodado})` : "";
-  const description =
-    desdeLabel != null
-      ? `El ${input.modelo} usa habitualmente cubiertas ${input.medidaLabel}${rodadoBit}. Mirá las más baratas hoy desde ${desdeLabel} y compará tiendas. Confirmá la medida en el flanco.`
-      : `El ${input.modelo} usa habitualmente cubiertas ${input.medidaLabel}${rodadoBit}. Compará tiendas en Argentina. Confirmá la medida en el flanco.`;
-  const h1 =
-    desdeLabel != null
-      ? `Cubiertas para ${input.label}: medida ${input.medidaLabel} desde ${desdeLabel}`
-      : `Cubiertas para ${input.label}: medida ${input.medidaLabel}`;
-  return { title, description, h1 };
-}
 
 export function generateStaticParams() {
   return getVehicles().map((v) => ({ slug: v.slug }));
@@ -71,13 +47,15 @@ export async function generateMetadata({
   const desde = await getPrecioDesde(selected.medidaSlug);
   const medida = getMedida(selected.medidaSlug);
   const seo = autoSeo({
+    slug: vehicle.slug,
     label,
     modelo: vehicle.modelo,
     medidaLabel: selected.medidaLabel,
     rodado: medida?.rodado ?? null,
-    desde,
+    desdeLabel: desde != null ? formatARS(desde) : null,
   });
   return {
+    // absolute: no aplicar el template `%s · Precio Neumáticos` del layout.
     title: { absolute: seo.title },
     description: seo.description,
     alternates: { canonical: `/auto/${vehicle.slug}` },
@@ -112,12 +90,15 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
   const pageUrl = `${base}/auto/${vehicle.slug}`;
   const medidaMeta = getMedida(selected.medidaSlug);
   const seo = autoSeo({
+    slug: vehicle.slug,
     label,
     modelo: vehicle.modelo,
     medidaLabel: selected.medidaLabel,
     rodado: medidaMeta?.rodado ?? null,
-    desde,
+    desdeLabel: desde != null ? formatARS(desde) : null,
   });
+  // Regla SEO gana sobre copy.h1 (que a veces omite la medida o mete precio).
+  const h1 = seo.h1;
 
   const otherSizes = [
     ...new Map(
@@ -180,7 +161,7 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
 
         <header className="mt-6 max-w-3xl sm:mt-8">
           <h1 className="text-3xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-4xl lg:text-[40px] lg:leading-[1.1]">
-            {seo.h1}
+            {h1}
           </h1>
           {!copy ? (
             <p className="mt-2 text-tinta-500">

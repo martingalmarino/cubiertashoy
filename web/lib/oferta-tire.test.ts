@@ -1,6 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { filterTireOfertas, isTireOffer } from "./oferta-tire.ts";
+import {
+  filterTireOfertas,
+  isTireOffer,
+  normalizeKitToUnitPrice,
+} from "./oferta-tire.ts";
 
 describe("isTireOffer", () => {
   it("acepta neumáticos normales", () => {
@@ -41,6 +45,34 @@ describe("isTireOffer", () => {
   });
 });
 
+describe("normalizeKitToUnitPrice", () => {
+  it("divide kit x4 a precio por unidad", () => {
+    const out = normalizeKitToUnitPrice({
+      marca: "Fate",
+      modelo: "AR-550 kit x4",
+      unidadesPorPaquete: 4,
+      precioEfectivo: 400_000,
+      precioTarjeta: 420_000,
+      precioAnterior: 480_000,
+    });
+    assert.equal(out.precioEfectivo, 100_000);
+    assert.equal(out.precioTarjeta, 105_000);
+    assert.equal(out.precioAnterior, 120_000);
+    assert.equal(out.unidadesPorPaquete, 1);
+  });
+
+  it("no toca ofertas ya unitarias", () => {
+    const o = {
+      marca: "Fate",
+      modelo: "AR-550",
+      unidadesPorPaquete: 1,
+      precioEfectivo: 95_000,
+      precioTarjeta: 95_000,
+    };
+    assert.equal(normalizeKitToUnitPrice(o), o);
+  });
+});
+
 describe("filterTireOfertas", () => {
   it("saca accesorios de la lista", () => {
     const out = filterTireOfertas([
@@ -59,5 +91,26 @@ describe("filterTireOfertas", () => {
     ]);
     assert.equal(out.length, 1);
     assert.equal(out[0]!.marca, "Fate");
+  });
+
+  it("normaliza kits y saca cadenas", () => {
+    const out = filterTireOfertas([
+      {
+        marca: "Generica",
+        modelo: "Kit de cadenas",
+        unidadesPorPaquete: 2,
+        precioEfectivo: 40_000,
+        precioTarjeta: 40_000,
+      },
+      {
+        marca: "Pirelli",
+        modelo: "Cinturato kit x2",
+        unidadesPorPaquete: 2,
+        precioEfectivo: 300_000,
+        precioTarjeta: 300_000,
+      },
+    ]);
+    assert.equal(out.length, 1);
+    assert.equal(out[0]!.precioEfectivo, 150_000);
   });
 });

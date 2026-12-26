@@ -1,8 +1,8 @@
 import {
   getActiveStores,
   getActiveStoresCount,
+  getIndexableRodados,
   getLastSnapshotAt,
-  RODADOS,
 } from "@/lib/data";
 import { getSiteUrl, SITE_NAME } from "@/lib/site";
 
@@ -16,10 +16,11 @@ function formatFechaAr(d: Date): string {
 
 export async function GET() {
   const base = getSiteUrl();
-  const [nTiendas, stores, lastAt] = await Promise.all([
+  const [nTiendas, stores, lastAt, rodados] = await Promise.all([
     getActiveStoresCount(),
     getActiveStores(),
     getLastSnapshotAt(),
+    getIndexableRodados(),
   ]);
 
   const nombres =
@@ -30,19 +31,25 @@ export async function GET() {
     ? formatFechaAr(lastAt)
     : "sin dato de última captura";
 
-  const rodadoLinks = RODADOS.map((n) => `${base}/rodado/${n}`).join("\n- ");
+  const rodadoLine =
+    rodados.length > 0
+      ? `- Rodados: ${rodados.map((n) => `${base}/rodado/${n}`).join(", ")}`
+      : null;
+
+  const hubs = [
+    `- Medidas: ${base}/medidas`,
+    `- Marcas: ${base}/marca`,
+    `- Autos: ${base}/auto`,
+    ...(rodadoLine ? [rodadoLine] : []),
+    `- Cuotas: ${base}/cuotas`,
+  ].join("\n");
 
   const body = `# ${SITE_NAME}
 
 Comparador de precios de neumáticos y cubiertas en Argentina. Relevamos ${nTiendas} ${nTiendas === 1 ? "tienda" : "tiendas"} y actualizamos los precios dos veces al día.
 
 ## Hubs
-- Medidas: ${base}/medidas
-- Marcas: ${base}/marca
-- Autos: ${base}/auto
-- Rodados:
-- ${rodadoLinks}
-- Cuotas: ${base}/cuotas
+${hubs}
 
 ## Metodología
 Los precios salen de fichas públicas de ${nombres}. Mostramos precio por unidad (si la tienda vende kit, lo dividimos), en efectivo y tarjeta cuando está disponible. Última actualización de precios: ${actualizado} (hora Argentina).
