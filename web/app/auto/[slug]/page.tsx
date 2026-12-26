@@ -27,6 +27,7 @@ import {
 import { autoSeo } from "@/lib/auto-seo";
 import { fechaActualizacionCopy } from "@/lib/fecha-copy";
 import { formatARS } from "@/lib/format";
+import { isAutoIndexable, robotsIfNotIndexable } from "@/lib/indexability";
 import { faqPageJsonLd, resolveSeoCopy } from "@/lib/seo-copy";
 import { getSiteUrl } from "@/lib/site";
 
@@ -59,11 +60,13 @@ export async function generateMetadata({
     rodado: medida?.rodado ?? null,
     desdeLabel: desde != null ? formatARS(desde) : null,
   });
+  const indexable = isAutoIndexable(getAutoCopy(slug) != null);
   return {
     // absolute: no aplicar el template `%s · Precio Neumáticos` del layout.
     title: { absolute: seo.title },
     description: seo.description,
     alternates: { canonical: `/auto/${vehicle.slug}` },
+    robots: robotsIfNotIndexable(indexable),
     openGraph: {
       title: seo.title,
       description: seo.description,

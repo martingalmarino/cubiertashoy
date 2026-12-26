@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { getAutoCopy } from "@/content/autos";
 import { getVehiclesByMarca } from "@/lib/data";
+import { isAutoIndexable } from "@/lib/indexability";
 import { SITE_NAME_SHORT } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -12,7 +14,14 @@ export const metadata: Metadata = {
 };
 
 export default function AutoIndexPage() {
-  const byMarca = getVehiclesByMarca();
+  const byMarca = getVehiclesByMarca()
+    .map(({ marca, vehicles }) => ({
+      marca,
+      vehicles: vehicles.filter((v) =>
+        isAutoIndexable(getAutoCopy(v.slug) != null)
+      ),
+    }))
+    .filter(({ vehicles }) => vehicles.length > 0);
 
   return (
     <div className="container-site py-8 sm:py-10">
