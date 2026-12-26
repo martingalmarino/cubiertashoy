@@ -21,6 +21,8 @@ import localidadesJson from "@/data/localidades.json";
 import {
   getAutosPorMedida,
   getHistorial,
+  getLastSnapshotAt,
+  getLastSnapshotByMedida,
   getMarcasEnMedida,
   getMedida,
   getMedidaResumen,
@@ -29,6 +31,7 @@ import {
   getOfertas,
   isExampleData,
 } from "@/lib/data";
+import { fechaActualizacionCopy } from "@/lib/fecha-copy";
 import { formatARS } from "@/lib/format";
 import { getMedidaFaqItems } from "@/lib/faq-medida";
 import {
@@ -38,12 +41,24 @@ import {
 } from "@/lib/seo-copy";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
 
+const FECHA_FALLBACK = new Date("2026-12-25T15:00:00.000Z");
+
+async function fechaCopyParaMedida(slug: string): Promise<string | null> {
+  const [byMedida, lastSnap] = await Promise.all([
+    getLastSnapshotByMedida(),
+    getLastSnapshotAt(),
+  ]);
+  return fechaActualizacionCopy(
+    byMedida.get(slug) ?? lastSnap ?? FECHA_FALLBACK
+  );
+}
+
 function medidaCopyVars(input: {
   precioMin: number | null | undefined;
   mediana: number | null | undefined;
   tiendas: number;
   ofertas: number;
-  actualizadoHaceHoras: number | null;
+  fechaActualizacion: string | null;
 }): SeoCopyVars {
   return {
     precio_min:
@@ -52,10 +67,7 @@ function medidaCopyVars(input: {
       input.mediana != null ? formatARS(input.mediana) : null,
     n_tiendas: String(input.tiendas),
     n_ofertas: String(input.ofertas),
-    fecha_actualizacion:
-      input.actualizadoHaceHoras != null
-        ? `hace ${input.actualizadoHaceHoras} h`
-        : null,
+    fecha_actualizacion: input.fechaActualizacion,
   };
 }
 
@@ -76,8 +88,11 @@ export async function generateMetadata({
     return { title: "Medida no encontrada" };
   }
 
-  const resumen = await getMedidaResumen(slug);
-  const ofertas = await getOfertas(slug);
+  const [resumen, ofertas, fechaCopy] = await Promise.all([
+    getMedidaResumen(slug),
+    getOfertas(slug),
+    fechaCopyParaMedida(slug),
+  ]);
   const desde = ofertas[0]?.precioEfectivo;
   const desdeLabel = desde != null ? formatARS(desde) : null;
   const rawCopy = getMedidaCopy(slug);
@@ -89,7 +104,7 @@ export async function generateMetadata({
           mediana: resumen.medianaHoy,
           tiendas: resumen.tiendasCount,
           ofertas: resumen.ofertasCount,
-          actualizadoHaceHoras: resumen.actualizadoHaceHoras,
+          fechaActualizacion: fechaCopy,
         })
       )
     : null;
@@ -147,6 +162,7 @@ export default async function MedidaPage({ params }: PageProps) {
   const maximo90d =
     hist90.length > 0 ? Math.max(...hist90.map((h) => h.max)) : null;
 
+  const fechaCopy = await fechaCopyParaMedida(slug);
   const rawCopy = getMedidaCopy(slug);
   const copy = rawCopy
     ? resolveSeoCopy(
@@ -156,7 +172,7 @@ export default async function MedidaPage({ params }: PageProps) {
           mediana: resumen.medianaHoy,
           tiendas: resumen.tiendasCount,
           ofertas: resumen.ofertasCount,
-          actualizadoHaceHoras: resumen.actualizadoHaceHoras,
+          fechaActualizacion: fechaCopy,
         })
       )
     : null;
@@ -285,6 +301,23 @@ export default async function MedidaPage({ params }: PageProps) {
               Cuotas sin interés
             </Link>
           </div>
+          <p className="max-w-2xl text-sm text-tinta-500">
+            ¿No sabés leer el flanco?{" "}
+            <Link
+              href="/guias/como-leer-la-medida-de-la-cubierta"
+              className="font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600"
+            >
+              Cómo leer la medida de la cubierta
+            </Link>
+            . ¿Dudas si ya hay que renovarlas?{" "}
+            <Link
+              href="/guias/cuando-cambiar-las-cubiertas"
+              className="font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600"
+            >
+              Cuándo cambiar las cubiertas
+            </Link>
+            .
+          </p>
         </header>
 
         {ofertas.length === 0 ? (

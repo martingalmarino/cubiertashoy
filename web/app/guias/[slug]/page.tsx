@@ -8,7 +8,9 @@ import { SeoCopyArticle } from "@/components/SeoCopyArticle";
 import { getGuia, listGuias } from "@/content/guias";
 import {
   getActiveStoresCount,
+  getLastSnapshotAt,
   getOfertasByMarca,
+  getPrecioDesde,
 } from "@/lib/data";
 import { getFatePirelliRows } from "@/lib/content-stats";
 import { fechaActualizacionCopy } from "@/lib/fecha-copy";
@@ -21,6 +23,16 @@ import {
 } from "@/lib/seo-copy";
 import { getSiteUrl } from "@/lib/site";
 
+const FECHA_FALLBACK = new Date("2026-12-25T15:00:00.000Z");
+
+const GUIA_PRECIO_MEDIDAS = [
+  "175-65-r14",
+  "175-70-r14",
+  "185-65-r15",
+  "185-70-r14",
+  "205-55-r16",
+] as const;
+
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
@@ -30,19 +42,24 @@ export function generateStaticParams() {
 }
 
 async function guiaVars(slug: string) {
-  const nTiendas = await getActiveStoresCount();
-  const fate = await getOfertasByMarca("fate");
-  const horas =
-    fate.length > 0
-      ? Math.min(...fate.map((o) => o.actualizadoHaceHoras))
-      : null;
+  const [nTiendas, lastSnap, fate] = await Promise.all([
+    getActiveStoresCount(),
+    getLastSnapshotAt(),
+    getOfertasByMarca("fate"),
+  ]);
 
   const vars: Record<string, string | null> = {
     n_tiendas: String(nTiendas),
-    fecha_actualizacion: fechaActualizacionCopy(horas),
+    fecha_actualizacion: fechaActualizacionCopy(lastSnap ?? FECHA_FALLBACK),
     fecha_publicacion: "25/12/2026",
     n_ofertas_fate: String(fate.length),
   };
+
+  for (const ms of GUIA_PRECIO_MEDIDAS) {
+    const desde = await getPrecioDesde(ms);
+    const key = ms.replace(/-/g, "_");
+    vars[`precio_min_${key}`] = desde != null ? formatARS(desde) : null;
+  }
 
   if (slug === "fate-vs-pirelli") {
     const rows = await getFatePirelliRows();

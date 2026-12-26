@@ -4,6 +4,7 @@ import {
   getAllOfertas,
   getIndexableMarcas,
   getLastSnapshotAt,
+  getLastSnapshotByMarca,
   getMarcaCatalog,
   getMedida,
   getMedidas,
@@ -14,6 +15,13 @@ import {
 } from "@/lib/data";
 import { formatARS, median } from "@/lib/format";
 import { fechaActualizacionCopy, mesInformeLabel } from "@/lib/fecha-copy";
+import {
+  displayMarcaNombre,
+  displayModeloNombre,
+} from "@/lib/marca-nombre";
+
+/** Fallback estable en prerender cuando no hay snapshot (datos de ejemplo). */
+const FECHA_FALLBACK = new Date("2026-12-25T15:00:00.000Z");
 
 const FATE_PIRELLI_MEDIDAS = [
   "175-65-r14",
@@ -95,17 +103,16 @@ export async function getFatePirelliRows(): Promise<FatePirelliRow[]> {
 }
 
 export async function getCuotasResumen() {
-  const ofertas = await getOfertasConCuotas();
+  const [ofertas, lastSnap] = await Promise.all([
+    getOfertasConCuotas(),
+    getLastSnapshotAt(),
+  ]);
   const cuotasMax =
     ofertas.length > 0 ? Math.max(...ofertas.map((o) => o.cuotas)) : null;
-  const horas =
-    ofertas.length > 0
-      ? Math.min(...ofertas.map((o) => o.actualizadoHaceHoras))
-      : null;
   return {
     nOfertas: ofertas.length,
     cuotasMax,
-    fecha: fechaActualizacionCopy(horas),
+    fecha: fechaActualizacionCopy(lastSnap ?? FECHA_FALLBACK),
     ofertas,
   };
 }
@@ -148,12 +155,10 @@ export async function getInformeStats() {
     getOfertasConCuotas(),
     getLastSnapshotAt(),
   ]);
-  const horas =
-    all.length > 0
-      ? Math.min(...all.map((o) => o.actualizadoHaceHoras))
-      : null;
   // Mes del informe = último snapshot (estable en prerender; evita `new Date()`).
-  const mesRef = lastSnap ?? new Date("2026-12-25T12:00:00.000Z");
+  const mesRef = lastSnap ?? FECHA_FALLBACK;
+  // Sin mes anterior en datos → no hay variación mensual todavía.
+  const tieneVariacionMensual = false;
 
   const medidaRows = [];
   for (const slug of INFORME_MEDIDAS) {
@@ -170,7 +175,7 @@ export async function getInformeStats() {
     for (const [nombre, p] of byMarca) {
       if (p < min) {
         min = p;
-        marcaMasBarata = nombre;
+        marcaMasBarata = displayMarcaNombre(nombre, nombre);
       }
     }
     medidaRows.push({
@@ -179,6 +184,7 @@ export async function getInformeStats() {
       precioMin: Math.min(...precios),
       mediana: median(precios),
       marcaMasBarata,
+      variacionPct: null as string | null,
     });
   }
 
@@ -235,7 +241,7 @@ export async function getInformeStats() {
 
   return {
     mesInforme: mesInformeLabel(mesRef),
-    fecha: fechaActualizacionCopy(horas),
+    fecha: fechaActualizacionCopy(lastSnap ?? FECHA_FALLBACK),
     nTiendas: stores.length,
     listaTiendas: stores.map((s) => s.nombre).join(", "),
     nMarcas: marcas.length,
@@ -247,25 +253,25 @@ export async function getInformeStats() {
     nOfertasCuotas: cuotas.length,
     cuotasMax:
       cuotas.length > 0 ? Math.max(...cuotas.map((o) => o.cuotas)) : null,
+    tieneVariacionMensual,
   };
 }
 
 export async function marcaCopyVars(slug: string) {
-  const [catalog, nTiendas, indexables] = await Promise.all([
-    getMarcaCatalog(),
-    getActiveStoresCount(),
-    getIndexableMarcas(),
-  ]);
+  const [catalog, nTiendas, indexables, byMarcaSnap, lastSnap] =
+    await Promise.all([
+      getMarcaCatalog(),
+      getActiveStoresCount(),
+      getIndexableMarcas(),
+      getLastSnapshotByMarca(),
+      getLastSnapshotAt(),
+    ]);
   const sorted = [...catalog].sort((a, b) => b.ofertasCount - a.ofertasCount);
   const marca = catalog.find((m) => m.slug === slug);
   if (!marca) return null;
 
   const rank = sorted.findIndex((m) => m.slug === slug);
-  const ofertas = await getOfertasByMarca(slug);
-  const horas =
-    ofertas.length > 0
-      ? Math.min(...ofertas.map((o) => o.actualizadoHaceHoras))
-      : null;
+  const snap = byMarcaSnap.get(slug) ?? lastSnap ?? FECHA_FALLBACK;
 
   const vars: Record<string, string | null> = {
     precio_min_marca: formatARS(marca.precioMin),
@@ -273,10 +279,16 @@ export async function marcaCopyVars(slug: string) {
     n_ofertas_marca: String(marca.ofertasCount),
     n_medidas_marca: String(marca.medidas.length),
     n_tiendas: String(nTiendas),
+    n_tiendas_marca: String(nTiendas),
     n_marcas: String(indexables.length),
-    fecha_actualizacion: fechaActualizacionCopy(horas),
+    fecha_actualizacion: fechaActualizacionCopy(snap),
     modelos_marca:
-      marca.modelos.length > 0 ? marca.modelos.slice(0, 12).join(", ") : null,
+      marca.modelos.length > 0
+        ? marca.modelos
+            .slice(0, 12)
+            .map((m) => displayModeloNombre(marca.nombre, m))
+            .join(", ")
+        : null,
     mas_ofertas: rank === 0 ? "1" : "0",
     segunda_mas_ofertas: rank === 1 ? "1" : "0",
   };
@@ -294,25 +306,16 @@ export async function marcaCopyVars(slug: string) {
 }
 
 export async function hubMarcaCopyVars() {
-  const [marcas, nTiendas] = await Promise.all([
+  const [marcas, nTiendas, lastSnap] = await Promise.all([
     getIndexableMarcas(),
     getActiveStoresCount(),
+    getLastSnapshotAt(),
   ]);
-  const horasList = await Promise.all(
-    marcas.slice(0, 3).map(async (m) => {
-      const of = await getOfertasByMarca(m.slug);
-      return of.length > 0
-        ? Math.min(...of.map((o) => o.actualizadoHaceHoras))
-        : null;
-    })
-  );
-  const horas = horasList.filter((h): h is number => h != null);
   return {
     vars: {
       n_marcas: String(marcas.length),
       n_tiendas: String(nTiendas),
-      fecha_actualizacion:
-        horas.length > 0 ? fechaActualizacionCopy(Math.min(...horas)) : null,
+      fecha_actualizacion: fechaActualizacionCopy(lastSnap ?? FECHA_FALLBACK),
     } as Record<string, string | null>,
     marcas,
   };

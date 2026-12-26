@@ -24,6 +24,11 @@ const PLACEHOLDER_RE = /\{([a-z0-9_]+)\}/g;
 const CONDITIONAL_RE =
   /\{si_([a-z0-9_]+)\}([\s\S]*?)\{\/si_\1\}/g;
 
+/** True si el texto todavía tiene `{placeholder}` sin resolver. */
+export function hasUnresolvedPlaceholders(text: string): boolean {
+  return /\{[a-z0-9_]+\}/.test(text);
+}
+
 /** Activa/oculta bloques `{si_flag}…{/si_flag}` según vars truthy. */
 export function resolveConditionals(
   template: string,
@@ -60,24 +65,7 @@ export function resolveTemplate(
   text = text.replace(/\([^)]*\{[a-z0-9_]+\}[^)]*\)/g, "");
   text = text.replace(/\[[^\]]*\{[a-z0-9_]+\}[^\]]*\]/g, "");
 
-  // 3) Títulos con pipes: dropear segmentos incompletos
-  if (text.includes("|") && /\{[a-z0-9_]+\}/.test(text)) {
-    text = text
-      .split("|")
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0 && !/\{[a-z0-9_]+\}/.test(s))
-      .join(" | ");
-  }
-
-  // 4) Oraciones con placeholder pendiente
-  if (/\{[a-z0-9_]+\}/.test(text)) {
-    const parts = text.split(/(?<=[.!?…])\s+/);
-    text = parts
-      .filter((p) => p.trim().length > 0 && !/\{[a-z0-9_]+\}/.test(p))
-      .join(" ");
-  }
-
-  // 5) Filas de tabla markdown con placeholder → sacar fila
+  // 3) Filas de tabla markdown con placeholder → sacar fila (antes de tocar pipes)
   if (/\{[a-z0-9_]+\}/.test(text)) {
     text = text
       .split("\n")
@@ -85,10 +73,27 @@ export function resolveTemplate(
       .join("\n");
   }
 
-  // 6) Cláusulas residuales (em dash / guión largo) con placeholder
+  // 4) Títulos con pipes (no tablas): dropear segmentos incompletos
+  if (text.includes("|") && /\{[a-z0-9_]+\}/.test(text) && !text.includes("\n|")) {
+    text = text
+      .split("|")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && !/\{[a-z0-9_]+\}/.test(s))
+      .join(" | ");
+  }
+
+  // 5) Oraciones con placeholder pendiente
+  if (/\{[a-z0-9_]+\}/.test(text)) {
+    const parts = text.split(/(?<=[.!?…])\s+/);
+    text = parts
+      .filter((p) => p.trim().length > 0 && !/\{[a-z0-9_]+\}/.test(p))
+      .join(" ");
+  }
+
+  // 6) Cláusulas residuales (em dash) con placeholder
   if (/\{[a-z0-9_]+\}/.test(text)) {
     text = text
-      .split(/\s+[—–-]\s+/)
+      .split(/\s+[—–]\s+/)
       .filter((p) => !/\{[a-z0-9_]+\}/.test(p))
       .join(" — ");
   }
@@ -96,13 +101,31 @@ export function resolveTemplate(
   // 7) Último recurso: borrar tokens {x}
   text = text.replace(PLACEHOLDER_RE, "");
 
+  // Limpieza: no colapsar saltos de línea (rompe tablas GFM).
   return text
     .replace(/[ \t]{2,}/g, " ")
-    .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/[ \t]+([,.;:!?])/g, "$1")
     .replace(/\(\s*\)/g, "")
-    .replace(/\s+\|/g, " |")
-    .replace(/\|\s+/g, "| ")
     .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n[ \t]+/g, "\n")
+    .trim();
+}
+
+/** Quita separadores `---` y espacios residuales al final de FAQs. */
+export function cleanFaqAnswer(a: string): string {
+  return a
+    .replace(/\n*-{3,}\s*$/g, "")
+    .replace(/\s*-{3,}\s*$/g, "")
+    .trim();
+}
+
+/** Markdown links → texto plano (para JSON-LD). */
+export function plainTextFromMarkdown(text: string): string {
+  return text
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/_([^_]+)_/g, "$1")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
@@ -114,7 +137,7 @@ export function resolveFaqs(
   return faqs
     .map((f) => ({
       q: resolveTemplate(f.q, vars),
-      a: resolveTemplate(f.a, vars),
+      a: cleanFaqAnswer(resolveTemplate(f.a, vars)),
     }))
     .filter((f) => f.q.length > 0 && f.a.length > 0);
 }
@@ -134,7 +157,7 @@ export function resolveSeoCopy(
         title: resolveTemplate(s.title, vars),
         body: resolveTemplate(s.body, vars),
       }))
-      .filter((s) => s.title.length > 0 && s.body.length > 0),
+      .filter((s) => s.title.length > 0 && s.body.trim().length > 0),
     faqs: resolveFaqs(entry.faqs, vars),
   };
 }
@@ -145,10 +168,10 @@ export function faqPageJsonLd(faqs: SeoCopyFaq[]) {
     "@type": "FAQPage",
     mainEntity: faqs.map((f) => ({
       "@type": "Question",
-      name: f.q,
+      name: plainTextFromMarkdown(f.q),
       acceptedAnswer: {
         "@type": "Answer",
-        text: f.a,
+        text: plainTextFromMarkdown(f.a),
       },
     })),
   };

@@ -62,9 +62,9 @@ def extract_lead(body: str) -> str:
         )
         if m:
             return m.group(1).strip()
-    # ### Lead\n...
+    # ### Lead …\n...
     m = re.search(
-        r"### Lead\n(.+?)(?=\n### |\n---|\Z)",
+        r"### Lead(?:\s*\([^)]*\))?\n(.+?)(?=\n### |\n---|\Z)",
         body,
         flags=re.S,
     )

@@ -206,10 +206,12 @@ export default async function InformePreciosPage() {
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs text-tinta-500">
-            Sin columna de variación mensual: hace falta el mes anterior con
-            datos propios.
-          </p>
+          {!stats.tieneVariacionMensual ? (
+            <p className="mt-2 text-xs text-tinta-500">
+              Todavía no hay un mes anterior con datos propios para mostrar
+              variación mensual.
+            </p>
+          ) : null}
         </section>
 
         <section className="mt-10" aria-labelledby="precios-marca">

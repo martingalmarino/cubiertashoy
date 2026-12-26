@@ -30,7 +30,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -62,7 +62,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Hay cubiertas 175/65 R14 en cuotas?",
-        a: "Cuando la tienda informa cuotas sin interés, las mostramos en la oferta. Las condiciones dependen de la tienda y la tarjeta, así que confirmalas antes de pagar.\n\n---",
+        a: "Cuando la tienda informa cuotas sin interés, las mostramos en la oferta. Las condiciones dependen de la tienda y la tarjeta, así que confirmalas antes de pagar.",
       },
     ],
   },
@@ -94,7 +94,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -122,7 +122,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿El precio de las cubiertas 175/70 R14 es por el juego de 4?",
-        a: "No. Mostramos el precio por unidad. Si una tienda publica un kit, dividimos el precio para que la comparación sea justa.\n\n---",
+        a: "No. Mostramos el precio por unidad. Si una tienda publica un kit, dividimos el precio para que la comparación sea justa.",
       },
     ],
   },
@@ -154,7 +154,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -182,7 +182,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios de las cubiertas 185/60 R14 son por unidad o por kit?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -214,7 +214,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -246,7 +246,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -278,7 +278,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Hay cubiertas 185/65 R15 en cuotas sin interés?",
-        a: "Cuando la tienda publica cuotas sin interés, las mostramos en la oferta. Confirmá las condiciones con la tienda antes de pagar.\n\n---",
+        a: "Cuando la tienda publica cuotas sin interés, las mostramos en la oferta. Confirmá las condiciones con la tienda antes de pagar.",
       },
     ],
   },
@@ -310,7 +310,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -342,7 +342,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -374,7 +374,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -402,7 +402,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios de las cubiertas 195/60 R15 son por unidad o por kit?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -434,7 +434,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -466,7 +466,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -498,7 +498,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -530,7 +530,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -562,7 +562,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -594,7 +594,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -626,7 +626,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -658,7 +658,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -690,7 +690,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -722,7 +722,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -754,7 +754,7 @@ export const MEDIDAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },

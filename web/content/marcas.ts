@@ -101,11 +101,11 @@ export const MARCAS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         "title": "Modelos de Fate que aparecen en las tiendas",
-        "body": "Entre las ofertas relevadas figuran {modelos_marca}. Los más buscados son:\n- **Prestiva** y **Sentiva AR-360:** medidas de autos chicos y compactos.\n- **Eximia / Pininfarina Eximia:** gama superior de la marca.\n- **Range Runner:** camionetas y uso mixto."
+        "body": "Entre las ofertas relevadas figuran {modelos_marca}. Algunos modelos que aparecen:\n- **Prestiva** y **Sentiva AR-360:** medidas de autos chicos y compactos.\n- **Eximia / Pininfarina Eximia:** gama superior de la marca.\n- **Range Runner:** camionetas y uso mixto."
       },
       {
         "title": "¿Fate o Pirelli?",
-        "body": "Es una de las comparaciones más buscadas. En [Fate vs Pirelli](/guias/fate-vs-pirelli) ponemos lado a lado el precio desde de cada marca en las medidas donde aparecen las dos."
+        "body": "Es una comparación frecuente al elegir cubiertas. En [Fate vs Pirelli](/guias/fate-vs-pirelli) ponemos lado a lado el precio desde de cada marca en las medidas donde aparecen las dos."
       }
     ],
     "faqs": [

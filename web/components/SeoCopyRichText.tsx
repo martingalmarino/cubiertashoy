@@ -2,6 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { getGuia } from "@/content/guias";
 import { getMedida, getVehicle } from "@/lib/data";
+import {
+  splitSeoCopyBlocks,
+  type SeoCopyBlock,
+} from "@/lib/seo-copy-blocks";
 
 type SeoCopyRichTextProps = {
   text: string;
@@ -19,7 +23,7 @@ const STATIC_ROUTES = new Set([
   "/como-ganamos-plata",
 ]);
 
-function routeExists(href: string): boolean {
+export function routeExists(href: string): boolean {
   const path = href.split("?")[0] ?? href;
   if (STATIC_ROUTES.has(path)) return true;
   if (path.startsWith("/medida/")) {
@@ -31,7 +35,6 @@ function routeExists(href: string): boolean {
     return Boolean(slug && getVehicle(slug));
   }
   if (path.startsWith("/marca/")) {
-    // Hub + cualquier slug de marca: la página existe (thin → noindex).
     return path.length > "/marca/".length;
   }
   if (path.startsWith("/guias/")) {
@@ -45,81 +48,67 @@ function routeExists(href: string): boolean {
   return false;
 }
 
-/** Markdown mínimo: párrafos, listas, **negrita**, _cursiva_ y links internos vivos. */
+/** Markdown mínimo: párrafos, listas, tablas GFM, **negrita**, _cursiva_ y links. */
 export function SeoCopyRichText({ text, className }: SeoCopyRichTextProps) {
-  const blocks = splitBlocks(text);
+  const blocks = splitSeoCopyBlocks(text);
   if (blocks.length === 0) return null;
 
   return (
     <div className={className}>
-      {blocks.map((block, i) => {
-        if (block.type === "ul") {
-          return (
-            <ul key={i} className="mt-2 list-disc space-y-1 pl-5">
-              {block.items.map((item, j) => (
-                <li key={j}>{parseInline(item)}</li>
-              ))}
-            </ul>
-          );
-        }
-        return (
-          <p key={i} className={i > 0 ? "mt-3" : undefined}>
-            {parseInline(block.text)}
-          </p>
-        );
-      })}
+      {blocks.map((block, i) => renderBlock(block, i))}
     </div>
   );
 }
 
-type Block =
-  | { type: "p"; text: string }
-  | { type: "ul"; items: string[] };
-
-function splitBlocks(text: string): Block[] {
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
-  const blocks: Block[] = [];
-  let para: string[] = [];
-  let list: string[] = [];
-
-  const flushPara = () => {
-    const t = para.join(" ").trim();
-    if (t) blocks.push({ type: "p", text: t });
-    para = [];
-  };
-  const flushList = () => {
-    if (list.length) blocks.push({ type: "ul", items: list });
-    list = [];
-  };
-
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (!line) {
-      flushList();
-      flushPara();
-      continue;
-    }
-    if (line.startsWith("|")) {
-      // Tablas markdown: las páginas las renderizan aparte; ignorar filas sueltas.
-      flushList();
-      flushPara();
-      continue;
-    }
-    const bullet = /^[-*]\s+(.+)$/.exec(line);
-    if (bullet) {
-      flushPara();
-      list.push(bullet[1]!);
-      continue;
-    }
-    flushList();
-    para.push(line);
+function renderBlock(block: SeoCopyBlock, i: number) {
+  if (block.type === "ul") {
+    return (
+      <ul key={i} className="mt-2 list-disc space-y-1 pl-5">
+        {block.items.map((item, j) => (
+          <li key={j}>{parseInline(item)}</li>
+        ))}
+      </ul>
+    );
   }
-  flushList();
-  flushPara();
-  return blocks;
+  if (block.type === "table") {
+    return (
+      <div
+        key={i}
+        className="mt-3 overflow-x-auto rounded-xl border border-borde bg-superficie"
+      >
+        <table className="w-full min-w-[280px] text-left text-sm">
+          <thead className="border-b border-borde bg-fondo text-tinta-500">
+            <tr>
+              {block.headers.map((h, j) => (
+                <th key={j} className="px-4 py-3 font-medium">
+                  {parseInline(h)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {block.rows.map((row, ri) => (
+              <tr key={ri} className="border-b border-borde last:border-0">
+                {row.map((cell, ci) => (
+                  <td key={ci} className="px-4 py-3 text-tinta-800">
+                    {parseInline(cell)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+  return (
+    <p key={i} className={i > 0 ? "mt-3" : undefined}>
+      {parseInline(block.text)}
+    </p>
+  );
 }
 
-function parseInline(text: string): ReactNode[] {
+export function parseInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   const tokenRe = /(\*\*[^*]+\*\*|_[^_]+_|\[[^\]]+\]\([^)]+\))/g;
   let last = 0;

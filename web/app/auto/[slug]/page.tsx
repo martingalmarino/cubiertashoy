@@ -16,8 +16,9 @@ import { ONIX_VERSIONES } from "@/content/onix-versiones";
 import { getOtrosAutos } from "@/content/otros-autos";
 import localidadesJson from "@/data/localidades.json";
 import {
+  getLastSnapshotAt,
+  getLastSnapshotByMedida,
   getMedida,
-  getMedidaResumen,
   getOfertas,
   getPrecioDesde,
   getVehicle,
@@ -30,6 +31,8 @@ import { fechaActualizacionCopy } from "@/lib/fecha-copy";
 import { formatARS } from "@/lib/format";
 import { faqPageJsonLd, resolveSeoCopy } from "@/lib/seo-copy";
 import { getSiteUrl } from "@/lib/site";
+
+const FECHA_FALLBACK = new Date("2026-12-25T15:00:00.000Z");
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -112,14 +115,18 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
     ).values(),
   ];
 
-  const resumen = await getMedidaResumen(selected.medidaSlug);
+  const [byMedida, lastSnap] = await Promise.all([
+    getLastSnapshotByMedida(),
+    getLastSnapshotAt(),
+  ]);
+  const fechaCopy = fechaActualizacionCopy(
+    byMedida.get(selected.medidaSlug) ?? lastSnap ?? FECHA_FALLBACK
+  );
   const rawCopy = getAutoCopy(slug);
   const copy = rawCopy
     ? resolveSeoCopy(rawCopy, {
         precio_min: desde != null ? formatARS(desde) : null,
-        fecha_actualizacion: fechaActualizacionCopy(
-          resumen.actualizadoHaceHoras
-        ),
+        fecha_actualizacion: fechaCopy,
       })
     : null;
   const otrosAutos = getOtrosAutos(slug);
@@ -220,6 +227,23 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
               </Link>
             </div>
           </div>
+          <p className="mt-4 text-sm text-tinta-500">
+            Confirmá la medida en el flanco:{" "}
+            <Link
+              href="/guias/como-leer-la-medida-de-la-cubierta"
+              className="font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600"
+            >
+              cómo leer la medida de la cubierta
+            </Link>
+            . Si el dibujo está bajo, mirá{" "}
+            <Link
+              href="/guias/cuando-cambiar-las-cubiertas"
+              className="font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600"
+            >
+              cuándo cambiar las cubiertas
+            </Link>
+            .
+          </p>
         </section>
 
         {top3.length > 0 ? (

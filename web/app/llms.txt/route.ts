@@ -42,6 +42,15 @@ export async function GET() {
     `- Autos: ${base}/auto`,
     ...(rodadoLine ? [rodadoLine] : []),
     `- Cuotas: ${base}/cuotas`,
+    `- Guías: ${base}/guias`,
+    `- Informe de precios: ${base}/informes/precios-neumaticos`,
+  ].join("\n");
+
+  const guias = [
+    `- ${base}/guias/como-leer-la-medida-de-la-cubierta`,
+    `- ${base}/guias/cuando-cambiar-las-cubiertas`,
+    `- ${base}/guias/fate-vs-pirelli`,
+    `- ${base}/guias/cubiertas-chinas-convienen`,
   ].join("\n");
 
   const body = `# ${SITE_NAME}
@@ -50,6 +59,9 @@ Comparador de precios de neumáticos y cubiertas en Argentina. Relevamos ${nTien
 
 ## Hubs
 ${hubs}
+
+## Guías
+${guias}
 
 ## Metodología
 Los precios salen de fichas públicas de ${nombres}. Mostramos precio por unidad (si la tienda vende kit, lo dividimos), en efectivo y tarjeta cuando está disponible. Última actualización de precios: ${actualizado} (hora Argentina).

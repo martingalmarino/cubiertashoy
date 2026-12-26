@@ -7,7 +7,7 @@ export const CUOTAS_COPY: SeoCopyEntry = {
   "title": "Neumáticos en cuotas sin interés | Precio Neumáticos",
   "metaDescription": "Ofertas de cubiertas en cuotas sin interés, ordenadas por cantidad de cuotas y precio. Filtrá por medida y compará el precio por unidad y el valor de cada cuota.",
   "h1": "Cubiertas en cuotas sin interés",
-  "lead": "",
+  "lead": "En esta página están las ofertas de neumáticos con cuotas sin interés que publican las tiendas que comparamos: {n_ofertas_cuotas} ofertas al {fecha_actualizacion}, con hasta {cuotas_max} cuotas sin interés. También se buscan como neumáticos en cuotas. Filtrá por medida para ver solo las cubiertas de tu auto.",
   "secciones": [
     {
       "title": "Cómo comparar cubiertas en cuotas",

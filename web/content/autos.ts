@@ -26,7 +26,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -54,7 +54,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -78,7 +78,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que puedas comparar todas las ofertas en igualdad de condiciones.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que puedas comparar todas las ofertas en igualdad de condiciones.",
       },
     ],
   },
@@ -106,7 +106,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -130,7 +130,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta?",
-        a: "Sí, todos los precios son por unidad. Si una tienda vende el kit de 2 o 4, dividimos el precio para comparar.\n\n---",
+        a: "Sí, todos los precios son por unidad. Si una tienda vende el kit de 2 o 4, dividimos el precio para comparar.",
       },
     ],
   },
@@ -158,7 +158,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -186,7 +186,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -210,7 +210,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta?",
-        a: "Sí, todos los precios son por unidad. Si una tienda publica un kit, dividimos el precio para que la comparación sea justa.\n\n---",
+        a: "Sí, todos los precios son por unidad. Si una tienda publica un kit, dividimos el precio para que la comparación sea justa.",
       },
     ],
   },
@@ -238,7 +238,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -266,7 +266,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -294,7 +294,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -318,7 +318,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta?",
-        a: "Sí, todos los precios son por unidad. Si una tienda vende un kit de 2 o 4, dividimos el precio para comparar.\n\n---",
+        a: "Sí, todos los precios son por unidad. Si una tienda vende un kit de 2 o 4, dividimos el precio para comparar.",
       },
     ],
   },
@@ -346,7 +346,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -374,7 +374,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -402,7 +402,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -430,7 +430,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
@@ -458,7 +458,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",
-        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.\n\n---",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
       },
     ],
   },
