@@ -6,9 +6,11 @@ import { MedidaSearch } from "@/components/MedidaSearch";
 import { AutosPopulares } from "@/components/AutosPopulares";
 import { OfertasHoyLine } from "@/components/OfertasHoyLine";
 import { PopularesBand } from "@/components/PopularesBand";
+import { SectionEyebrow } from "@/components/SectionEyebrow";
 import { TiendasRow, type TiendaResumen } from "@/components/TiendasRow";
 import { TrustRow } from "@/components/TrustRow";
 import { FadeIn, Stagger, StaggerItem } from "@/components/motion/FadeIn";
+import { HoyUnderline } from "@/components/visual/HoyUnderline";
 import {
   getActiveStores,
   getAutosPopulares,
@@ -113,9 +115,12 @@ export default async function Home() {
       <PricesSourceBanner ejemplo={!anyReal} />
 
       <section id="hero" className="grad-suave">
-        <div className="mx-auto max-w-3xl px-4 pb-8 pt-10 text-center sm:pb-12 sm:pt-16 md:pb-16 md:pt-24">
-          <h1 className="font-sans text-[34px] font-semibold leading-[1.08] tracking-[-0.03em] text-tinta-900 sm:text-[40px] md:text-[64px] md:leading-[1.05]">
-            Compará el precio de tus neumáticos
+        <div className="mx-auto max-w-3xl px-4 pb-10 pt-10 text-center sm:pb-14 sm:pt-16 md:pb-16 md:pt-20">
+          <SectionEyebrow className="justify-center">
+            Comparador Argentina
+          </SectionEyebrow>
+          <h1 className="mt-4 font-heading text-[34px] font-extrabold leading-[1.08] tracking-[-0.03em] text-tinta-900 sm:text-[40px] md:text-[56px] md:leading-[1.05]">
+            Compará el precio de tus neumáticos <HoyUnderline />
           </h1>
           <p className="mt-4 text-base text-tinta-500 md:text-lg">
             Cubiertas por medida, en las{" "}
@@ -125,6 +130,7 @@ export default async function Home() {
             tiendas que monitoreamos.
           </p>
 
+          {/* MedidaSearch: no tocar markup ni estilos del componente */}
           <div id="medidas" className="scroll-mt-24">
             <MedidaSearch medidas={medidas} vehicles={vehicles} />
           </div>
@@ -137,8 +143,12 @@ export default async function Home() {
             />
           </div>
 
-          <div className="mt-6 sm:mt-8">
-            <TrustRow tiendas={nTiendas} />
+          <div className="mt-8 sm:mt-10">
+            <TrustRow
+              tiendas={nTiendas}
+              ofertas={nOfertas}
+              actualizadoHaceHoras={actualizadoHaceHoras}
+            />
           </div>
         </div>
       </section>
@@ -168,7 +178,8 @@ export default async function Home() {
       <section id="buscadas" className="scroll-mt-24 py-8 sm:py-12 md:py-16">
         <div className="container-site">
           <div className="max-w-2xl">
-            <h2 className="text-xl font-semibold tracking-[-0.02em] text-tinta-900 md:text-2xl">
+            <SectionEyebrow>Tendencias</SectionEyebrow>
+            <h2 className="mt-2 font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900 md:text-2xl">
               Medidas más buscadas
             </h2>
             <p className="mt-2 text-tinta-500">
@@ -200,7 +211,8 @@ export default async function Home() {
       <section id="tiendas" className="scroll-mt-24 py-8 sm:py-12 md:py-16">
         <div className="container-site">
           <div className="max-w-xl">
-            <h2 className="text-xl font-semibold tracking-[-0.02em] text-tinta-900 md:text-2xl">
+            <SectionEyebrow>Tiendas</SectionEyebrow>
+            <h2 className="mt-2 font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900 md:text-2xl">
               Tiendas que comparamos
             </h2>
             <p className="mt-2 text-tinta-500">
@@ -219,7 +231,8 @@ export default async function Home() {
       >
         <div className="container-site max-w-3xl">
           <FadeIn>
-            <h2 className="text-xl font-semibold tracking-[-0.02em] text-tinta-900 md:text-2xl">
+            <SectionEyebrow>FAQ</SectionEyebrow>
+            <h2 className="mt-2 font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900 md:text-2xl">
               Preguntas frecuentes
             </h2>
             <div className="mt-6">

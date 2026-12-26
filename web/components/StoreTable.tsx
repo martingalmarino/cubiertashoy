@@ -85,11 +85,20 @@ export function StoreTable({ ofertas }: StoreTableProps) {
 
   const tiendasUnicas = tiendaCounts.length;
 
+  const chipClass = (active: boolean) =>
+    cn(
+      "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors",
+      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2",
+      active
+        ? "border-tinta-900 bg-tinta-900 text-white"
+        : "border-borde bg-superficie text-tinta-700 hover:border-borde-fuerte"
+    );
+
   return (
     <div className="min-w-0">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold tracking-[-0.02em] text-tinta-900">
+          <h2 className="font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900">
             Todas las ofertas
           </h2>
           <p className="mt-1 text-sm text-tinta-500">
@@ -101,19 +110,14 @@ export function StoreTable({ ofertas }: StoreTableProps) {
         </div>
       </div>
 
-      {/* Filtros desktop: solo botones / estado cliente (SEO-safe) */}
-      <div className="mb-4 hidden flex-col gap-3 rounded-xl border border-borde bg-superficie p-3 shadow-card md:flex">
+      {/* Barra de chips: tienda, marca, cuotas, kits + orden segmentado */}
+      <div className="mb-4 hidden flex-col gap-3 rounded-[20px] border border-borde bg-superficie p-3 shadow-card md:flex">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setTiendaId("todas")}
             aria-pressed={tiendaId === "todas"}
-            className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2",
-              tiendaId === "todas"
-                ? "border-tinta-900 bg-tinta-900 text-white"
-                : "border-borde bg-superficie text-tinta-700 hover:border-borde-fuerte"
-            )}
+            className={chipClass(tiendaId === "todas")}
           >
             Todas
             <span className="font-mono text-xs tabular-nums opacity-75">
@@ -126,12 +130,7 @@ export function StoreTable({ ofertas }: StoreTableProps) {
               type="button"
               onClick={() => setTiendaId(t.id)}
               aria-pressed={tiendaId === t.id}
-              className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2",
-                tiendaId === t.id
-                  ? "border-tinta-900 bg-tinta-900 text-white"
-                  : "border-borde bg-superficie text-tinta-700 hover:border-borde-fuerte"
-              )}
+              className={chipClass(tiendaId === t.id)}
             >
               {t.nombre}
               <span className="font-mono text-xs tabular-nums opacity-75">
@@ -169,12 +168,7 @@ export function StoreTable({ ofertas }: StoreTableProps) {
             type="button"
             onClick={() => setSoloCuotas((v) => !v)}
             aria-pressed={soloCuotas}
-            className={cn(
-              "inline-flex h-9 items-center rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2",
-              soloCuotas
-                ? "border-tinta-900 bg-tinta-900 text-white"
-                : "border-borde bg-superficie text-tinta-700 hover:border-borde-fuerte"
-            )}
+            className={chipClass(soloCuotas)}
           >
             Cuotas sin interés
           </button>
@@ -183,12 +177,7 @@ export function StoreTable({ ofertas }: StoreTableProps) {
             type="button"
             onClick={() => setOcultarKits((v) => !v)}
             aria-pressed={ocultarKits}
-            className={cn(
-              "inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2",
-              ocultarKits
-                ? "border-tinta-900 bg-tinta-900 text-white"
-                : "border-borde bg-superficie text-tinta-700 hover:border-borde-fuerte"
-            )}
+            className={chipClass(ocultarKits)}
           >
             <span
               aria-hidden
@@ -206,11 +195,16 @@ export function StoreTable({ ofertas }: StoreTableProps) {
             </span>
             Ocultar kits
           </button>
+        </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borde pt-3">
+          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+            Orden
+          </p>
           <div
             role="group"
             aria-label="Ordenar ofertas"
-            className="ml-auto inline-flex rounded-full border border-borde bg-fondo p-1"
+            className="inline-flex rounded-full border border-borde bg-fondo p-1"
           >
             {sorts.map((s) => (
               <button
@@ -232,7 +226,7 @@ export function StoreTable({ ofertas }: StoreTableProps) {
         </div>
       </div>
 
-      {/* Orden mobile (sin filtros extra: mobile se mantiene) */}
+      {/* Orden mobile (filtros actuales: sin cambios de UX) */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 md:hidden">
         <div
           role="group"
@@ -272,61 +266,36 @@ export function StoreTable({ ofertas }: StoreTableProps) {
         ))}
       </ul>
 
-      <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie shadow-card md:block">
-        <table className="w-full min-w-[56rem] table-fixed border-collapse text-sm">
-          <colgroup>
-            <col style={{ width: "7.5rem" }} />
-            <col />
-            <col className="hidden lg:table-column" style={{ width: "4rem" }} />
-            <col style={{ width: "6.75rem" }} />
-            <col style={{ width: "6.75rem" }} />
-            <col style={{ width: "7.25rem" }} />
-            <col
-              className="hidden lg:table-column"
-              style={{ width: "5.75rem" }}
-            />
-            <col style={{ width: "14.5rem" }} />
-          </colgroup>
+      <div className="hidden overflow-x-auto rounded-[20px] border border-borde bg-superficie shadow-card md:block">
+        <table className="w-full min-w-[52rem] border-collapse text-sm">
           <thead>
             <tr className="border-b border-borde bg-fondo text-left text-[11px] uppercase tracking-[0.08em] text-tinta-500">
-              <th scope="col" className="px-3 py-3 align-middle font-medium">
+              <th scope="col" className="px-4 py-3 align-middle font-medium">
                 Tienda
               </th>
-              <th scope="col" className="px-3 py-3 align-middle font-medium">
-                Marca / Modelo
+              <th scope="col" className="px-4 py-3 align-middle font-medium">
+                Marca / modelo
               </th>
               <th
                 scope="col"
-                className="hidden px-3 py-3 align-middle font-medium lg:table-cell"
+                className="hidden px-3 py-3 align-middle font-medium xl:table-cell"
               >
                 Índice
               </th>
               <th
                 scope="col"
-                className="px-3 py-3 text-right align-middle font-medium"
+                className="px-4 py-3 text-right align-middle font-medium"
               >
-                Efectivo
+                Precio
+              </th>
+              <th scope="col" className="px-4 py-3 align-middle font-medium">
+                Tarjeta y cuotas
               </th>
               <th
                 scope="col"
-                className="px-3 py-3 text-right align-middle font-medium"
+                className="px-4 py-3 text-right align-middle font-medium"
               >
-                Tarjeta
-              </th>
-              <th scope="col" className="px-3 py-3 align-middle font-medium">
-                Cuotas
-              </th>
-              <th
-                scope="col"
-                className="hidden px-3 py-3 align-middle font-medium lg:table-cell"
-              >
-                Coloc.
-              </th>
-              <th
-                scope="col"
-                className="px-3 py-3 text-right align-middle font-medium"
-              >
-                Ir a la tienda
+                <span className="sr-only">Ir a la tienda</span>
               </th>
             </tr>
           </thead>
@@ -334,7 +303,7 @@ export function StoreTable({ ofertas }: StoreTableProps) {
             {visible.length === 0 ? (
               <tr>
                 <td
-                  colSpan={8}
+                  colSpan={6}
                   className="px-4 py-10 text-center text-sm text-tinta-500"
                 >
                   No hay ofertas con esos filtros. Probá otra combinación.
@@ -345,19 +314,21 @@ export function StoreTable({ ofertas }: StoreTableProps) {
                 const barata = o.id === cheapestId;
                 const units = kitUnitsFromTitle(o.marca, o.modelo);
                 const kitTag = kitLabel(units);
+                const href = outboundHref(o);
+                const rel = outboundRel(o);
+                const ctaLabel = `Ver en la tienda: ${o.tiendaNombre}`;
                 return (
                   <tr
                     key={o.id}
-                    tabIndex={0}
                     className={cn(
-                      "group border-b border-borde transition-colors last:border-0",
-                      "hover:bg-accion-50/60 focus-visible:bg-accion-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accion-600",
+                      "group relative isolate border-b border-borde transition-colors duration-150 last:border-0",
+                      "hover:bg-accion-50/50",
                       barata &&
-                        "bg-ahorro-50/70 shadow-[inset_4px_0_0_var(--ahorro-600)] hover:bg-ahorro-50 focus-visible:bg-ahorro-50"
+                        "bg-ahorro-50 shadow-[inset_4px_0_0_var(--ahorro-600)] hover:bg-ahorro-50"
                     )}
                   >
-                    <td className="px-3 py-2.5 align-middle">
-                      <div className="flex h-8 items-center rounded-md bg-white px-1.5">
+                    <td className="px-4 py-3 align-middle">
+                      <div className="flex h-9 items-center rounded-md bg-white px-1.5">
                         <StoreLogo
                           storeId={o.tiendaId}
                           nombre={o.tiendaNombre}
@@ -366,14 +337,14 @@ export function StoreTable({ ofertas }: StoreTableProps) {
                         <span className="sr-only">{o.tiendaNombre}</span>
                       </div>
                     </td>
-                    <td className="min-w-0 px-3 py-2.5 align-middle text-tinta-900">
+                    <td className="min-w-0 px-4 py-3 align-middle text-tinta-900">
                       <p
-                        className="truncate font-medium"
+                        className="line-clamp-2 font-medium leading-snug"
                         title={displayMarcaModelo(o.marca, o.modelo)}
                       >
                         {displayMarcaModelo(o.marca, o.modelo)}
                       </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         {barata ? (
                           <span className="inline-flex items-center rounded-md bg-ahorro-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                             Mejor precio
@@ -387,50 +358,56 @@ export function StoreTable({ ofertas }: StoreTableProps) {
                         {o.descuento ? (
                           <DiscountBadge kind={o.descuento} />
                         ) : null}
+                        {o.colocacionGratis ? (
+                          <CuotasChip variant="colocacion" compact />
+                        ) : null}
+                        <span className="font-mono text-xs tabular-nums text-tinta-500 xl:hidden">
+                          {o.indice}
+                        </span>
                       </div>
                     </td>
-                    <td className="hidden px-3 py-2.5 align-middle font-mono tabular-nums text-tinta-500 lg:table-cell">
+                    <td className="hidden px-3 py-3 align-middle font-mono tabular-nums text-tinta-500 xl:table-cell">
                       {o.indice}
                     </td>
-                    <td className="px-3 py-2.5 text-right align-middle font-mono font-semibold tabular-nums whitespace-nowrap text-tinta-900">
-                      {formatARS(o.precioEfectivo)}
+                    <td className="px-4 py-3 text-right align-middle whitespace-nowrap">
+                      <p className="font-heading text-base font-bold tabular-nums text-tinta-900">
+                        {formatARS(o.precioEfectivo)}
+                      </p>
                     </td>
-                    <td className="px-3 py-2.5 text-right align-middle font-mono tabular-nums whitespace-nowrap text-tinta-500">
-                      {formatARS(o.precioTarjeta)}
+                    <td className="px-4 py-3 align-middle">
+                      <p className="font-mono text-sm tabular-nums whitespace-nowrap text-tinta-500">
+                        {formatARS(o.precioTarjeta)}
+                      </p>
+                      <div className="mt-1">
+                        <CuotasChip
+                          cuotas={o.cuotas}
+                          sinInteres={o.cuotasSinInteres}
+                          compact
+                        />
+                      </div>
                     </td>
-                    <td className="px-3 py-2.5 align-middle">
-                      <CuotasChip
-                        cuotas={o.cuotas}
-                        sinInteres={o.cuotasSinInteres}
-                        compact
-                      />
-                    </td>
-                    <td className="hidden px-3 py-2.5 align-middle text-tinta-500 lg:table-cell">
-                      {o.colocacionGratis ? (
-                        <CuotasChip variant="colocacion" compact />
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-right align-middle">
+                    <td className="px-4 py-3 text-right align-middle">
+                      {/*
+                        Un solo <a> por oferta. Sin position:relative en el <a>
+                        para que after:inset-0 se ancle al <tr class="relative">
+                        y toda la fila sea clickeable.
+                      */}
                       <a
-                        href={outboundHref(o)}
+                        href={href}
                         target="_blank"
-                        rel={outboundRel(o)}
+                        rel={rel}
                         onClick={() => trackClickTienda(o)}
-                        aria-label={`Ver en ${o.tiendaNombre}`}
-                        title={`Ver en ${o.tiendaNombre}`}
+                        aria-label={ctaLabel}
                         className={cn(
-                          "inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-white transition-colors",
+                          "inline-flex min-h-11 min-w-[11.5rem] items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold whitespace-nowrap text-white transition-colors duration-150",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2",
+                          "after:absolute after:inset-0 after:z-[1] after:content-['']",
                           barata
                             ? "bg-ahorro-600 hover:brightness-95"
                             : "bg-accion-600 hover:bg-accion-700"
                         )}
                       >
-                        <span className="min-w-0 truncate">
-                          Ver en {o.tiendaNombre}
-                        </span>
+                        Ver en la tienda
                         <ArrowUpRight className="size-4 shrink-0" aria-hidden />
                       </a>
                     </td>
@@ -447,7 +424,7 @@ export function StoreTable({ ofertas }: StoreTableProps) {
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className="inline-flex h-11 items-center justify-center rounded-lg border border-borde bg-superficie px-5 text-sm font-semibold text-tinta-900 transition-colors hover:border-borde-fuerte hover:bg-fondo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2"
+            className="inline-flex h-11 items-center justify-center rounded-xl border border-borde bg-superficie px-5 text-sm font-semibold text-tinta-900 transition-colors hover:border-borde-fuerte hover:bg-fondo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2"
           >
             Ver más ofertas (
             <span className="font-mono tabular-nums">{remaining}</span>)

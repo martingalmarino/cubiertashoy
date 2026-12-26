@@ -1,43 +1,65 @@
-import { RefreshCw, Store, TrendingDown } from "lucide-react";
+import { Clock3, History, RefreshCw, Store } from "lucide-react";
 
 type TrustRowProps = {
   tiendas: number;
+  ofertas: number;
+  actualizadoHaceHoras: number | null;
 };
 
-export function TrustRow({ tiendas }: TrustRowProps) {
+function actualizadoLabel(horas: number | null): string {
+  if (horas == null) return "Actualizado hoy";
+  if (horas <= 0) return "Actualizado hace instantes";
+  if (horas === 1) return "Actualizado hace 1 h";
+  return `Actualizado hace ${horas} h`;
+}
+
+/** Señales de confianza con datos reales (sin contadores inventados). */
+export function TrustRow({
+  tiendas,
+  ofertas,
+  actualizadoHaceHoras,
+}: TrustRowProps) {
   const items = [
     {
+      icon: Clock3,
+      title: actualizadoLabel(actualizadoHaceHoras),
+      body: "precios frescos",
+    },
+    {
       icon: Store,
-      title: `+${tiendas} tiendas`,
-      body: "precios actualizados",
+      title:
+        ofertas > 0
+          ? `${ofertas} ofertas · ${tiendas} ${tiendas === 1 ? "tienda" : "tiendas"}`
+          : `${tiendas} ${tiendas === 1 ? "tienda" : "tiendas"}`,
+      body: "que comparamos hoy",
     },
     {
       icon: RefreshCw,
       title: "2 veces al día",
-      body: "precios frescos",
+      body: "relevamos de nuevo",
     },
     {
-      icon: TrendingDown,
+      icon: History,
       title: "Historial 90 días",
-      body: "descuento real",
+      body: "para ver si baja",
     },
   ] as const;
 
   return (
-    <ul className="mx-auto grid max-w-3xl grid-cols-3 gap-2 text-center sm:gap-4 sm:text-left">
+    <ul className="mx-auto grid max-w-4xl grid-cols-2 gap-3 text-left sm:grid-cols-4 sm:gap-4">
       {items.map((item) => (
         <li
           key={item.title}
-          className="flex flex-col items-center gap-2 sm:flex-row sm:items-start sm:gap-3"
+          className="flex flex-col gap-3 rounded-[20px] border border-borde bg-superficie p-4 shadow-card"
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full border border-borde bg-white text-tinta-700 sm:size-11">
-            <item.icon className="size-4 sm:size-5" aria-hidden strokeWidth={1.75} />
+          <span className="grid size-10 shrink-0 place-items-center rounded-full border border-borde bg-fondo text-tinta-700">
+            <item.icon className="size-5" aria-hidden strokeWidth={1.75} />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-tinta-900 sm:text-sm">
+            <p className="text-sm font-semibold leading-snug text-tinta-900">
               {item.title}
             </p>
-            <p className="text-xs text-tinta-500 sm:text-sm">{item.body}</p>
+            <p className="mt-0.5 text-sm text-tinta-500">{item.body}</p>
           </div>
         </li>
       ))}

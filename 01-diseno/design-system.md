@@ -142,10 +142,8 @@ Otras opciones de medida para el Onix · FAQ
 
 ## v2 — Dirección "comparador luminoso" (nov 2026, ver prompt 04b)
 Reemplaza la paleta oscura del hero por un sistema claro inspirado en la estructura de precialo.com.ar (sin copiar marca):
-- Fondo `#F4F5F9`, superficie `#FFFFFF`, borde `#E5E7EB`, tinta `#101828 / #1D2939 / #667085 / #98A2B3`.
-- Acción `#3E6AE1` (hover `#2F55C4`, fondo `#EEF2FD`). Oferta/descuento `#CC0C39` (fondo `#FDECEF`). Ahorro/más barato `#0F8A5F` (fondo `#E7F5EB`). Ámbar `#F5A524` se mantiene como acento de marca ("hoy", cuotas).
-- Pasteles de bloque: lila `#F3E8FF`, rosa `#FCE7F3`, menta `#DCFCE7`, cielo `#E0F2FE`, limón `#FEF9C3`. Gradientes de banda: lila→violeta, cian→verde.
-- Asfalto `#0B0F14` queda para la tarjeta de medida del hero, footer y dark mode.
-- Tipos: Inter (UI), JetBrains Mono (medidas/precios, tabular-nums), display condensada opcional solo para campañas.
-- Radios 8/12/16/24 + pill. Sombras casi nulas (`0 1px 2px rgba(16,24,40,.05)`), hover más marcado.
-- Patrones clave: buscador pill con botón circular, trust-row de 3 ítems, bandas con gradiente con chips blancos, cajas internas grises dentro de cards, chips de precio tachado + % OFF.
+- Fondo `#EEF1F4` con patrón de puntos sutil, superficie `#FFFFFF`, borde `#E3E7EC`, tinta `#101828 / #667085`. Contenedor ~1160 px.
+- Acción `#3E6AE1` (hover `#2F55C4`, fondo `#EEF2FD`). Oferta/subas `#CC0C39`. Ahorro/más barato `#0F8A5F` sobre `#E7F6EF`. Ámbar `#F5A524` = acento de marca y eyebrow (punto + mayúsculas).
+- Tipos: **Manrope** 700–800 (títulos y precios, tracking levemente negativo), Inter (UI), JetBrains Mono (medidas, tabular-nums).
+- Radios 8/12/20–24. Sombras suaves de card; hover con leve elevación.
+- Eyebrow de sección con punto ámbar. Sin paneles pastel/rosa en home. Tabla /medida: fila clickeable, CTA «Ver en la tienda», colocación como etiqueta.

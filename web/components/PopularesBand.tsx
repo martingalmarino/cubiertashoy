@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SectionEyebrow } from "@/components/SectionEyebrow";
 import { formatARS, formatARSCompact, median } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -33,19 +34,20 @@ export function PopularesBand({ medidas }: PopularesBandProps) {
   const mobile = clean.slice(0, 9);
 
   return (
-    <div className="relative rounded-2xl bg-gradient-to-br from-pastel-rosa via-pastel-lila to-pastel-lila p-5 ring-1 ring-black/5 md:p-7">
-      <div className="mb-4 flex items-end justify-between gap-3">
+    <div className="rounded-[24px] border border-borde bg-superficie p-5 shadow-card md:p-7">
+      <div className="mb-5 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-tinta-900 md:text-xl">
+          <SectionEyebrow>Populares</SectionEyebrow>
+          <h2 className="mt-2 font-heading text-lg font-bold tracking-[-0.025em] text-tinta-900 md:text-xl">
             Medidas populares
           </h2>
-          <p className="mt-1 text-sm text-tinta-700/80">
+          <p className="mt-1 text-sm text-tinta-500">
             Las medidas más comunes
           </p>
         </div>
         <Link
           href="/medidas"
-          className="hidden shrink-0 text-sm font-medium text-tinta-900 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600 md:inline"
+          className="hidden shrink-0 text-sm font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600 md:inline"
         >
           Ver todas →
         </Link>
@@ -69,7 +71,7 @@ export function PopularesBand({ medidas }: PopularesBandProps) {
 
       <Link
         href="/medidas"
-        className="mt-4 flex h-11 w-full items-center justify-center rounded-xl bg-white/70 text-sm font-medium text-tinta-900 transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-accion-600 md:hidden"
+        className="mt-4 flex h-11 w-full items-center justify-center rounded-xl border border-borde bg-fondo text-sm font-medium text-tinta-900 transition-colors hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600 md:hidden"
       >
         Ver todas las medidas
       </Link>
@@ -89,7 +91,10 @@ function PopularChip({
     <Link
       href={`/medida/${medida.slug}`}
       className={cn(
-        "flex h-14 flex-col justify-center rounded-xl bg-white px-3 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2",
+        "flex h-14 flex-col justify-center rounded-xl border border-borde bg-fondo px-3 transition duration-200",
+        "hover:-translate-y-0.5 hover:border-borde-fuerte hover:bg-superficie hover:shadow-card",
+        "focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2",
+        "motion-reduce:transform-none",
         hasPrice ? "items-start" : "items-center"
       )}
     >

@@ -4,17 +4,22 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { MedidaFaq } from "@/components/MedidaFaq";
+import { MedidaLinkCard } from "@/components/MedidaLinkCard";
 import { PricesSourceBanner } from "@/components/PricesSourceBanner";
 import { PriceCard } from "@/components/PriceCard";
+import { SectionEyebrow } from "@/components/SectionEyebrow";
 import { SeoCopyArticle } from "@/components/SeoCopyArticle";
 import { getMarcaCopy } from "@/content/marcas";
 import {
   getIndexableMarcaSlugs,
+  getLastSnapshotAt,
   getMarcaCatalog,
+  getMedida,
   getOfertasByMarca,
   isExampleData,
 } from "@/lib/data";
 import { marcaCopyVars } from "@/lib/content-stats";
+import { fechaActualizacionCopy } from "@/lib/fecha-copy";
 import { formatARS } from "@/lib/format";
 import {
   isMarcaIndexable,
@@ -105,6 +110,8 @@ export default async function MarcaPage({ params }: PageProps) {
   const base = getSiteUrl();
   const pageUrl = `${base}/marca/${slug}`;
   const marcasHub = `${base}/marca`;
+  const lastSnap = await getLastSnapshotAt();
+  const relevado = lastSnap ? fechaActualizacionCopy(lastSnap) : null;
 
   const raw = getMarcaCopy(slug);
   const stats = await marcaCopyVars(slug);
@@ -157,6 +164,22 @@ export default async function MarcaPage({ params }: PageProps) {
 
   const h1 = copy?.h1 || `Neumáticos ${nombre}: precios y medidas`;
 
+  // Agrupar medidas por rodado (datos existentes, sin inventar).
+  const byRodado = new Map<
+    number,
+    { slug: string; label: string; precioDesde: number; count: number }[]
+  >();
+  for (const m of marca.medidas) {
+    const medida = getMedida(m.slug);
+    const rodado = medida?.rodado ?? 0;
+    const list = byRodado.get(rodado) ?? [];
+    list.push(m);
+    byRodado.set(rodado, list);
+  }
+  const rodadoGroups = [...byRodado.entries()]
+    .filter(([r]) => r > 0)
+    .sort((a, b) => a[0] - b[0]);
+
   return (
     <>
       <JsonLd data={breadcrumbLd} />
@@ -173,24 +196,52 @@ export default async function MarcaPage({ params }: PageProps) {
           ]}
         />
 
-        <header className="mt-6 max-w-3xl sm:mt-8">
-          <h1 className="text-3xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-4xl">
+        <header className="mt-6 sm:mt-8">
+          <SectionEyebrow>Marca</SectionEyebrow>
+          <h1 className="mt-2 max-w-3xl font-heading text-3xl font-extrabold tracking-[-0.03em] text-tinta-900 sm:text-4xl">
             {h1}
           </h1>
           {editorial?.lead ? null : (
-            <p className="mt-2 text-tinta-500">
-              Compará cubiertas {nombre} por medida.{" "}
-              <span className="font-mono tabular-nums">{marca.ofertasCount}</span>{" "}
-              ofertas · desde{" "}
-              <span className="font-mono tabular-nums">
-                {formatARS(marca.precioMin)}
-              </span>{" "}
-              hasta{" "}
-              <span className="font-mono tabular-nums">
-                {formatARS(marca.precioMax)}
-              </span>
+            <p className="mt-2 max-w-3xl text-tinta-500">
+              Compará cubiertas {nombre} por medida.
             </p>
           )}
+
+          {/* Panel de datos en el encabezado */}
+          <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-[20px] border border-borde bg-superficie p-4 shadow-card">
+              <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+                Desde
+              </dt>
+              <dd className="mt-1 font-heading text-lg font-bold tabular-nums text-tinta-900">
+                {formatARS(marca.precioMin)}
+              </dd>
+            </div>
+            <div className="rounded-[20px] border border-borde bg-superficie p-4 shadow-card">
+              <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+                Ofertas
+              </dt>
+              <dd className="mt-1 font-heading text-lg font-bold tabular-nums text-tinta-900">
+                {marca.ofertasCount}
+              </dd>
+            </div>
+            <div className="rounded-[20px] border border-borde bg-superficie p-4 shadow-card">
+              <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+                Medidas
+              </dt>
+              <dd className="mt-1 font-heading text-lg font-bold tabular-nums text-tinta-900">
+                {marca.medidas.length}
+              </dd>
+            </div>
+            <div className="rounded-[20px] border border-borde bg-superficie p-4 shadow-card">
+              <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+                Relevado
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-tinta-900">
+                {relevado ?? "—"}
+              </dd>
+            </div>
+          </dl>
         </header>
 
         {editorial ? (
@@ -200,7 +251,7 @@ export default async function MarcaPage({ params }: PageProps) {
         ) : null}
 
         {thin ? (
-          <p className="mt-8 rounded-xl border border-borde bg-fondo px-4 py-6 text-sm text-tinta-500">
+          <p className="mt-8 rounded-[20px] border border-borde bg-fondo px-4 py-6 text-sm text-tinta-500">
             Todavía hay pocas ofertas de {nombre}. Volvé más tarde.
           </p>
         ) : null}
@@ -208,30 +259,55 @@ export default async function MarcaPage({ params }: PageProps) {
         <section className="mt-10" aria-labelledby="medidas-marca">
           <h2
             id="medidas-marca"
-            className="text-xl font-semibold tracking-[-0.02em] text-tinta-900"
+            className="font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900"
           >
             Medidas disponibles
           </h2>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {marca.medidas.map((m) => (
-              <li key={m.slug}>
-                <Link
-                  href={`/medida/${m.slug}/${slug}`}
-                  className="flex min-h-14 items-center justify-between rounded-xl border border-borde bg-superficie px-4 py-3 shadow-card transition-shadow hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-accion-600"
-                >
-                  <span className="font-mono text-sm font-semibold tabular-nums text-tinta-900">
-                    {m.label}
-                  </span>
-                  <span className="text-sm text-tinta-500">
-                    desde{" "}
-                    <span className="font-mono tabular-nums text-tinta-800">
-                      {formatARS(m.precioDesde)}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+
+          {rodadoGroups.length > 0 ? (
+            <div className="mt-6 space-y-8">
+              {rodadoGroups.map(([rodado, medidas]) => (
+                <div key={rodado}>
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h3 className="font-heading text-base font-bold text-tinta-900">
+                      Rodado R{rodado}
+                    </h3>
+                    <Link
+                      href={`/rodado/${rodado}`}
+                      className="text-sm font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600"
+                    >
+                      Ver R{rodado}
+                    </Link>
+                  </div>
+                  <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {medidas.map((m) => (
+                      <li key={m.slug}>
+                        <MedidaLinkCard
+                          href={`/medida/${m.slug}/${slug}`}
+                          label={m.label}
+                          precioDesde={m.precioDesde}
+                          ofertasCount={m.count}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {marca.medidas.map((m) => (
+                <li key={m.slug}>
+                  <MedidaLinkCard
+                    href={`/medida/${m.slug}/${slug}`}
+                    label={m.label}
+                    precioDesde={m.precioDesde}
+                    ofertasCount={m.count}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {editorial && editorial.secciones.length > 0 ? (
@@ -244,7 +320,7 @@ export default async function MarcaPage({ params }: PageProps) {
           <section className="mt-10" aria-labelledby="modelos-marca">
             <h2
               id="modelos-marca"
-              className="text-xl font-semibold tracking-[-0.02em] text-tinta-900"
+              className="font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900"
             >
               Modelos
             </h2>
@@ -266,7 +342,7 @@ export default async function MarcaPage({ params }: PageProps) {
           <section className="mt-10" aria-labelledby="ofertas-marca">
             <h2
               id="ofertas-marca"
-              className="text-xl font-semibold tracking-[-0.02em] text-tinta-900"
+              className="font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900"
             >
               Ofertas destacadas
             </h2>
