@@ -36,6 +36,13 @@
       "when": 1798292000000,
       "tag": "0004_drop_leads_gomerias",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798312000000,
+      "tag": "0005_indexnow_state",
+      "breakpoints": true
     }
   ]
 }

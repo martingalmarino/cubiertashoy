@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-IndexNow: avisa a Bing/Yandex (y otros) URLs con precios actualizados.
+IndexNow: avisa a Bing/Yandex URLs del sitemap con precios actualizados.
 
   python indexnow.py --dry-run
   python indexnow.py --mode changed --apply
   python indexnow.py --mode full --dry-run
 
-- mode=changed: /medida/*, /marca/*, /auto/* cuyo min de hoy en
-  size_daily_stats difiere del día anterior (tras refresh del scrape).
-- mode=full: todas las URLs indexables de esos tres tipos (como sitemap).
-- Lotes ≤ 10.000. 200/202 = OK. Un reintento con backoff ante 429/5xx.
-- En modo apply siempre sale 0 (no rompe el scrape).
+- mode=full: EXACTAMENTE las <loc> de https://www.precioneumaticos.com.ar/sitemap.xml
+  (soporta sitemap index). Una sola fuente de verdad.
+- mode=changed: medidas cuyo min cambió vs indexnow_state (o día previo si
+  la tabla no existe); arma candidatos /medida|/marca|/auto|/medida/marca y
+  filtra SIEMPRE contra el set del sitemap. Sin sitemap → no envía.
+- Lotes ≤ 10.000. 200/202 = OK (+ actualiza indexnow_state). Un reintento
+  con backoff ante 429/5xx. En --apply siempre sale 0.
 """
 
 from __future__ import annotations
@@ -24,8 +26,11 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional, Sequence
+from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -38,42 +43,19 @@ log = logging.getLogger("scrapers.indexnow")
 
 HOST = "www.precioneumaticos.com.ar"
 BASE = f"https://{HOST}"
-# Clave IndexNow (32 hex). Override: INDEXNOW_KEY.
-DEFAULT_INDEXNOW_KEY = "272cac0c2ec2945d7dc51e58c1da76b2"
+SITEMAP_URL = f"{BASE}/sitemap.xml"
+# Debe coincidir con web/public/{key}.txt
+INDEXNOW_KEY = "272cac0c2ec2945d7dc51e58c1da76b2"
+DEFAULT_INDEXNOW_KEY = INDEXNOW_KEY  # alias tests / compat
 INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow"
 BATCH_SIZE = 10_000
-MIN_MARCA_OFFERS = 3  # isMarcaIndexable
-SNAPSHOT_MAX_AGE_HOURS = 72  # alineado a data.ts / ofertas recientes
 RETRY_BACKOFF_S = 5.0
+SITEMAP_TIMEOUT_S = 45.0
 
-# SQL: medidas indexables (≥1 oferta reciente, activo, no oculto).
-# Misma idea que isMedidaIndexable + offersForAggregate (stock + reciente).
-INDEXABLE_SIZES_SQL = """
-SELECT DISTINCT sz.slug
-FROM sizes sz
-JOIN products p ON p.size_id = sz.id
-JOIN price_snapshots ps ON ps.product_id = p.id
-WHERE p.activo = TRUE
-  AND p.hidden_reason IS NULL
-  AND COALESCE(ps.en_stock, TRUE) = TRUE
-  AND ps.captured_at > NOW() - (%s * INTERVAL '1 hour')
-"""
+_LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.I)
 
-# Marcas con ≥ MIN_MARCA_OFFERS productos distintos con oferta reciente.
-INDEXABLE_MARCAS_SQL = """
-SELECT p.marca, COUNT(DISTINCT p.id) AS n
-FROM products p
-JOIN price_snapshots ps ON ps.product_id = p.id
-WHERE p.activo = TRUE
-  AND p.hidden_reason IS NULL
-  AND COALESCE(ps.en_stock, TRUE) = TRUE
-  AND ps.captured_at > NOW() - (%s * INTERVAL '1 hour')
-GROUP BY p.marca
-HAVING COUNT(DISTINCT p.id) >= %s
-"""
-
-# Medidas cuyo min de hoy ≠ min del día previo en size_daily_stats.
-CHANGED_SIZE_SLUGS_SQL = """
+# Fallback si indexnow_state no existe: min de hoy ≠ día previo.
+CHANGED_VS_PREV_DAY_SQL = """
 WITH hoy AS (
   SELECT (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date AS d
 ),
@@ -90,15 +72,14 @@ prev AS (
   WHERE s.dia < hoy.d
   ORDER BY s.size_id, s.dia DESC
 )
-SELECT sz.slug
+SELECT sz.id, sz.slug, t.min
 FROM today t
 JOIN sizes sz ON sz.id = t.size_id
 LEFT JOIN prev p ON p.size_id = t.size_id
 WHERE p.size_id IS NULL OR p.min IS DISTINCT FROM t.min
 """
 
-# Marcas tocadas por medidas cambiadas (oferta reciente en esas sizes).
-CHANGED_MARCAS_SQL = """
+CHANGED_VS_STATE_SQL = """
 WITH hoy AS (
   SELECT (NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date AS d
 ),
@@ -107,43 +88,53 @@ today AS (
   FROM size_daily_stats s
   CROSS JOIN hoy
   WHERE s.dia = hoy.d
-),
-prev AS (
-  SELECT DISTINCT ON (s.size_id) s.size_id, s.min
-  FROM size_daily_stats s
-  CROSS JOIN hoy
-  WHERE s.dia < hoy.d
-  ORDER BY s.size_id, s.dia DESC
-),
-changed AS (
-  SELECT t.size_id
-  FROM today t
-  LEFT JOIN prev p ON p.size_id = t.size_id
-  WHERE p.size_id IS NULL OR p.min IS DISTINCT FROM t.min
 )
+SELECT sz.id, sz.slug, t.min
+FROM today t
+JOIN sizes sz ON sz.id = t.size_id
+LEFT JOIN indexnow_state st ON st.size_id = t.size_id
+WHERE st.size_id IS NULL OR st.min_enviado IS DISTINCT FROM t.min
+"""
+
+CHANGED_MARCAS_FOR_SIZES_SQL = """
 SELECT DISTINCT p.marca
 FROM products p
-JOIN changed c ON c.size_id = p.size_id
-JOIN price_snapshots ps ON ps.product_id = p.id
-WHERE p.activo = TRUE
+WHERE p.size_id = ANY(%s)
+  AND p.activo = TRUE
   AND p.hidden_reason IS NULL
-  AND COALESCE(ps.en_stock, TRUE) = TRUE
-  AND ps.captured_at > NOW() - (%s * INTERVAL '1 hour')
 """
 
 
-def indexnow_key() -> str:
-    load_env()
-    raw = (os.environ.get("INDEXNOW_KEY") or "").strip()
-    return raw or DEFAULT_INDEXNOW_KEY
+@dataclass(frozen=True)
+class ChangedSize:
+    size_id: int
+    slug: str
+    min_price: int | float
 
 
-def key_location(key: str) -> str:
+def key_location(key: str = INDEXNOW_KEY) -> str:
     return f"{BASE}/{key}.txt"
+
+
+def resolve_indexnow_key() -> str:
+    """Siempre la constante del repo (= archivo público). Env distinta → warning."""
+    load_env()
+    env = (os.environ.get("INDEXNOW_KEY") or "").strip()
+    if env and env.lower() != INDEXNOW_KEY.lower():
+        log.warning(
+            "INDEXNOW_KEY=%r no coincide con web/public/%s.txt — se ignora",
+            env,
+            INDEXNOW_KEY,
+        )
+    return INDEXNOW_KEY
 
 
 def medida_url(slug: str) -> str:
     return f"{BASE}/medida/{slug}"
+
+
+def medida_marca_url(size_slug: str, marca_slug: str) -> str:
+    return f"{BASE}/medida/{size_slug}/{marca_slug}"
 
 
 def marca_url(slug: str) -> str:
@@ -154,12 +145,102 @@ def auto_url(slug: str) -> str:
     return f"{BASE}/auto/{slug}"
 
 
+def is_valid_sitemap_url(url: str) -> bool:
+    try:
+        p = urlparse(url.strip())
+    except Exception:  # noqa: BLE001
+        return False
+    if p.scheme != "https":
+        return False
+    if p.netloc.lower() != HOST:
+        return False
+    if p.query or p.fragment:
+        return False
+    return True
+
+
+def parse_sitemap_locs(xml_text: str) -> list[str]:
+    """Extrae <loc> de un urlset o sitemapindex (texto crudo)."""
+    return [m.group(1).strip() for m in _LOC_RE.finditer(xml_text)]
+
+
+def _fetch_url_text(
+    url: str,
+    *,
+    opener: Optional[Callable[..., Any]] = None,
+    timeout: float = SITEMAP_TIMEOUT_S,
+) -> str:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "CubiertasHoy-IndexNow/1.0 (+https://www.precioneumaticos.com.ar)",
+            "Accept": "application/xml,text/xml,*/*",
+        },
+    )
+    do_open = opener or urllib.request.urlopen
+    with do_open(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def fetch_sitemap_urls(
+    *,
+    sitemap_url: str = SITEMAP_URL,
+    opener: Optional[Callable[..., Any]] = None,
+    fetch_fn: Optional[Callable[[str], str]] = None,
+) -> list[str]:
+    """
+    Lee el sitemap de producción (o index → hijos).
+    Devuelve locs válidas (https + www + sin params), ordenadas y dedupe.
+    Si falla la lectura → lista vacía (caller no envía nada).
+    """
+    get = fetch_fn or (lambda u: _fetch_url_text(u, opener=opener))
+    try:
+        root_xml = get(sitemap_url)
+    except Exception as exc:  # noqa: BLE001
+        log.error("no pude leer sitemap %s: %s", sitemap_url, exc)
+        return []
+
+    locs = parse_sitemap_locs(root_xml)
+    if not locs:
+        log.error("sitemap sin <loc>: %s", sitemap_url)
+        return []
+
+    # ¿Sitemap index? (locs apuntan a otros .xml)
+    child_sitemaps = [
+        u
+        for u in locs
+        if u.rstrip("/").endswith(".xml") or "/sitemap" in urlparse(u).path.lower()
+    ]
+    # Heurística: si el root es sitemapindex, casi todos los loc son sitemaps.
+    is_index = False
+    try:
+        root_el = ET.fromstring(root_xml)
+        tag = root_el.tag.rsplit("}", 1)[-1].lower()
+        is_index = tag == "sitemapindex"
+    except ET.ParseError:
+        is_index = bool(child_sitemaps) and len(child_sitemaps) == len(locs)
+
+    page_urls: list[str] = []
+    if is_index:
+        for child in locs:
+            try:
+                child_xml = get(child)
+            except Exception as exc:  # noqa: BLE001
+                log.error("no pude leer sitemap hijo %s: %s", child, exc)
+                return []
+            page_urls.extend(parse_sitemap_locs(child_xml))
+    else:
+        page_urls = locs
+
+    valid = sorted({u for u in page_urls if is_valid_sitemap_url(u)})
+    log.info("sitemap %s → %s URLs válidas", sitemap_url, len(valid))
+    return valid
+
+
 def load_indexable_auto_slugs(repo_root: Optional[Path] = None) -> set[str]:
-    """Autos con copy editorial (isAutoIndexable) → entran al sitemap."""
     root = repo_root or Path(__file__).resolve().parents[1]
     autos_ts = root / "web" / "content" / "autos.ts"
     if not autos_ts.is_file():
-        log.warning("no encontré %s — sin /auto/*", autos_ts)
         return set()
     text = autos_ts.read_text(encoding="utf-8")
     m = re.search(
@@ -172,7 +253,6 @@ def load_indexable_auto_slugs(repo_root: Optional[Path] = None) -> set[str]:
 
 
 def load_vehicle_size_map(repo_root: Optional[Path] = None) -> dict[str, set[str]]:
-    """vehicle_slug → set(medidaSlug) desde vehicles.json."""
     root = repo_root or Path(__file__).resolve().parents[1]
     path = root / "web" / "data" / "vehicles.json"
     if not path.is_file():
@@ -212,7 +292,6 @@ def post_indexnow(
     opener: Optional[Callable[..., Any]] = None,
     timeout: float = 30.0,
 ) -> tuple[int, str]:
-    """POST JSON. Devuelve (status_code, body). opener inyectable en tests."""
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         INDEXNOW_ENDPOINT,
@@ -231,7 +310,7 @@ def post_indexnow(
     except urllib.error.HTTPError as exc:
         raw = exc.read().decode("utf-8", errors="replace") if exc.fp else ""
         return int(exc.code), raw
-    except Exception as exc:  # noqa: BLE001 — red/timeout → tratar como 599
+    except Exception as exc:  # noqa: BLE001
         log.warning("IndexNow red/timeout: %s", exc)
         return 599, str(exc)
 
@@ -242,15 +321,16 @@ def submit_batches(
     *,
     dry_run: bool,
     post_fn=None,
-) -> dict[str, int]:
-    """Envía en lotes. Contadores: ok, client_err, retry_ok, failed, skipped."""
-    stats = {
+) -> dict[str, Any]:
+    """Envía en lotes. `all_ok` True solo si cada lote terminó en 200/202 (o dry-run)."""
+    stats: dict[str, Any] = {
         "batches": 0,
         "ok": 0,
         "client_err": 0,
         "retry_ok": 0,
         "failed": 0,
         "urls": len(urls),
+        "all_ok": True,
     }
     if not urls:
         log.info("sin URLs para IndexNow")
@@ -284,6 +364,7 @@ def submit_batches(
                 (body or "")[:300],
             )
             stats["client_err"] += 1
+            stats["all_ok"] = False
             continue
 
         if code == 429 or code >= 500:
@@ -304,100 +385,159 @@ def submit_batches(
                     (body2 or "")[:300],
                 )
                 stats["failed"] += 1
+                stats["all_ok"] = False
             continue
 
         log.error("IndexNow HTTP %s inesperado: %s", code, (body or "")[:300])
         stats["failed"] += 1
+        stats["all_ok"] = False
 
     return stats
 
 
-def fetch_indexable_medida_slugs(conn) -> set[str]:
+def indexnow_state_exists(conn) -> bool:
     with conn.cursor() as cur:
-        cur.execute(INDEXABLE_SIZES_SQL, (SNAPSHOT_MAX_AGE_HOURS,))
-        return {r[0] for r in cur.fetchall()}
+        cur.execute("SELECT to_regclass('public.indexnow_state')")
+        row = cur.fetchone()
+        return bool(row and row[0])
 
 
-def fetch_indexable_marca_slugs(conn) -> set[str]:
-    with conn.cursor() as cur:
-        cur.execute(
-            INDEXABLE_MARCAS_SQL,
-            (SNAPSHOT_MAX_AGE_HOURS, MIN_MARCA_OFFERS),
+def fetch_changed_sizes(conn) -> list[ChangedSize]:
+    """Medidas con min distinto al último enviado (o al día previo si no hay tabla)."""
+    use_state = indexnow_state_exists(conn)
+    sql = CHANGED_VS_STATE_SQL if use_state else CHANGED_VS_PREV_DAY_SQL
+    if use_state:
+        log.info("changed: comparando contra indexnow_state")
+    else:
+        log.warning(
+            "changed: tabla indexnow_state ausente — fallback día anterior"
         )
-        slugs: set[str] = set()
-        for marca, _n in cur.fetchall():
-            slug = marca_to_slug(str(marca or ""))
-            if slug:
-                slugs.add(slug)
-        return slugs
-
-
-def fetch_changed_size_slugs(conn) -> set[str]:
     with conn.cursor() as cur:
-        cur.execute(CHANGED_SIZE_SLUGS_SQL)
-        return {r[0] for r in cur.fetchall()}
+        cur.execute(sql)
+        rows = cur.fetchall()
+    out: list[ChangedSize] = []
+    for size_id, slug, min_price in rows:
+        out.append(
+            ChangedSize(
+                size_id=int(size_id),
+                slug=str(slug),
+                min_price=min_price,
+            )
+        )
+    return out
 
 
-def fetch_changed_marca_names(conn) -> set[str]:
+def fetch_marca_names_for_sizes(conn, size_ids: Sequence[int]) -> set[str]:
+    if not size_ids:
+        return set()
     with conn.cursor() as cur:
-        cur.execute(CHANGED_MARCAS_SQL, (SNAPSHOT_MAX_AGE_HOURS,))
+        cur.execute(CHANGED_MARCAS_FOR_SIZES_SQL, (list(size_ids),))
         return {str(r[0]) for r in cur.fetchall() if r[0]}
 
 
-def select_urls_changed(conn, repo_root: Optional[Path] = None) -> list[str]:
-    """URLs de sitemap (/medida|/marca|/auto) con precio cambiado hoy."""
-    indexable_medidas = fetch_indexable_medida_slugs(conn)
-    indexable_marcas = fetch_indexable_marca_slugs(conn)
-    changed_sizes = fetch_changed_size_slugs(conn)
-    changed_marca_names = fetch_changed_marca_names(conn)
+def upsert_indexnow_state(conn, changed: Sequence[ChangedSize]) -> None:
+    if not changed:
+        return
+    if not indexnow_state_exists(conn):
+        log.warning("indexnow_state ausente — no actualizo estado")
+        return
+    with conn.cursor() as cur:
+        for row in changed:
+            cur.execute(
+                """
+                INSERT INTO indexnow_state (size_id, min_enviado, enviado_at)
+                VALUES (%s, %s, NOW())
+                ON CONFLICT (size_id) DO UPDATE SET
+                  min_enviado = EXCLUDED.min_enviado,
+                  enviado_at = EXCLUDED.enviado_at
+                """,
+                (row.size_id, row.min_price),
+            )
+    conn.commit()
+    log.info("indexnow_state actualizado (%s medidas)", len(changed))
 
-    medida_slugs = sorted(changed_sizes & indexable_medidas)
-    marca_slugs = sorted(
-        {
-            s
-            for name in changed_marca_names
-            if (s := marca_to_slug(name)) and s in indexable_marcas
-        }
-    )
+
+def build_changed_candidates(
+    changed: Sequence[ChangedSize],
+    marca_names: set[str],
+    sitemap_urls: Sequence[str],
+    repo_root: Optional[Path] = None,
+) -> list[str]:
+    """Candidatos changed + filtro estricto contra el set del sitemap."""
+    sitemap_set = set(sitemap_urls)
+    changed_slugs = {c.slug for c in changed}
+    candidates: set[str] = set()
+
+    for slug in changed_slugs:
+        candidates.add(medida_url(slug))
+        prefix = f"{BASE}/medida/{slug}/"
+        for u in sitemap_set:
+            if u.startswith(prefix):
+                candidates.add(u)
+
+    for name in marca_names:
+        slug = marca_to_slug(name)
+        if slug:
+            candidates.add(marca_url(slug))
 
     auto_copy = load_indexable_auto_slugs(repo_root)
     vehicle_sizes = load_vehicle_size_map(repo_root)
-    auto_slugs = sorted(
-        slug
-        for slug, sizes in vehicle_sizes.items()
-        if slug in auto_copy and sizes & changed_sizes
-    )
+    for auto_slug, sizes in vehicle_sizes.items():
+        if auto_slug in auto_copy and sizes & changed_slugs:
+            candidates.add(auto_url(auto_slug))
 
-    urls = (
-        [medida_url(s) for s in medida_slugs]
-        + [marca_url(s) for s in marca_slugs]
-        + [auto_url(s) for s in auto_slugs]
-    )
-    # Sin params; orden estable; dedupe.
-    return sorted(set(urls))
+    return sorted(candidates & sitemap_set)
 
 
-def select_urls_full(conn, repo_root: Optional[Path] = None) -> list[str]:
-    """Todas las /medida|/marca|/auto indexables (como en el sitemap)."""
-    medida_slugs = sorted(fetch_indexable_medida_slugs(conn))
-    marca_slugs = sorted(fetch_indexable_marca_slugs(conn))
-    auto_slugs = sorted(load_indexable_auto_slugs(repo_root))
-    urls = (
-        [medida_url(s) for s in medida_slugs]
-        + [marca_url(s) for s in marca_slugs]
-        + [auto_url(s) for s in auto_slugs]
-    )
-    return sorted(set(urls))
-
-
-def select_urls(
-    mode: str,
-    conn,
-    repo_root: Optional[Path] = None,
+def select_urls_full(
+    *,
+    sitemap_urls: Optional[Sequence[str]] = None,
+    fetch_sitemap: Optional[Callable[[], list[str]]] = None,
 ) -> list[str]:
-    if mode == "full":
-        return select_urls_full(conn, repo_root)
-    return select_urls_changed(conn, repo_root)
+    """Exactamente el sitemap indexable de producción."""
+    if sitemap_urls is not None:
+        urls = list(sitemap_urls)
+    else:
+        getter = fetch_sitemap or fetch_sitemap_urls
+        urls = getter()
+    if not urls:
+        log.error("full: sitemap vacío o ilegible — no envío")
+    return list(urls)
+
+
+def select_urls_changed(
+    conn,
+    *,
+    sitemap_urls: Optional[Sequence[str]] = None,
+    fetch_sitemap: Optional[Callable[[], list[str]]] = None,
+    repo_root: Optional[Path] = None,
+) -> tuple[list[str], list[ChangedSize]]:
+    """
+    Candidatos desde DB, filtrados por sitemap.
+    Devuelve (urls, changed_sizes). Si no hay sitemap → ([], []).
+    """
+    if sitemap_urls is not None:
+        sm = list(sitemap_urls)
+    else:
+        getter = fetch_sitemap or fetch_sitemap_urls
+        sm = getter()
+    if not sm:
+        log.error("changed: sitemap vacío o ilegible — no envío")
+        return [], []
+
+    changed = fetch_changed_sizes(conn)
+    if not changed:
+        log.info("changed: sin medidas con min distinto")
+        return [], []
+
+    marcas = fetch_marca_names_for_sizes(conn, [c.size_id for c in changed])
+    urls = build_changed_candidates(changed, marcas, sm, repo_root=repo_root)
+    log.info(
+        "changed: %s medidas → %s URLs tras filtro sitemap",
+        len(changed),
+        len(urls),
+    )
+    return urls, changed
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -406,7 +546,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "--mode",
         choices=("changed", "full"),
         default="changed",
-        help="changed=precios del día; full=sitemap medida/marca/auto",
+        help="changed=deltas vs estado; full=sitemap completo de producción",
     )
     parser.add_argument(
         "--dry-run",
@@ -429,18 +569,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         log.warning("--dry-run gana sobre --apply")
         dry_run = True
 
-    key = indexnow_key()
-    if len(key) != 32 or any(c not in "0123456789abcdef" for c in key.lower()):
-        log.error("INDEXNOW_KEY inválida (esperaba 32 hex): %r", key)
-        return 0 if args.apply else 1
+    key = resolve_indexnow_key()
+    changed_rows: list[ChangedSize] = []
 
-    load_env()
     try:
-        with psycopg.connect(database_url()) as conn:
-            urls = select_urls(args.mode, conn)
+        if args.mode == "full":
+            urls = select_urls_full()
+        else:
+            load_env()
+            with psycopg.connect(database_url()) as conn:
+                urls, changed_rows = select_urls_changed(conn)
     except Exception as exc:  # noqa: BLE001
         log.error("no pude armar urlList: %s", exc)
-        return 0 if args.apply else 1
+        return 0
 
     log.info(
         "IndexNow mode=%s dry_run=%s keyLocation=%s urls=%s",
@@ -451,7 +592,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     stats = submit_batches(key, urls, dry_run=dry_run)
     log.info("resumen %s", stats)
-    # apply: nunca tumba el scrape; dry-run sin apply puede fallar si no hay DB.
+
+    if (
+        args.mode == "changed"
+        and not dry_run
+        and stats.get("all_ok")
+        and changed_rows
+        and urls
+    ):
+        try:
+            load_env()
+            with psycopg.connect(database_url()) as conn:
+                upsert_indexnow_state(conn, changed_rows)
+        except Exception as exc:  # noqa: BLE001
+            log.error("no pude actualizar indexnow_state: %s", exc)
+
     return 0
 
 

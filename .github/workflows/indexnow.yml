@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "changed = deltas del día; full = todas /medida|/marca|/auto indexables"
+        description: "changed = deltas vs indexnow_state; full = sitemap.xml de producción"
         type: choice
         options:
           - full
@@ -30,7 +30,6 @@ jobs:
     timeout-minutes: 20
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
       PYTHONUNBUFFERED: "1"
     steps:
       - name: Checkout
