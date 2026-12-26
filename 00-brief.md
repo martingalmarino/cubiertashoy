@@ -34,12 +34,11 @@ Promesa: **"La medida exacta, el mejor precio de hoy y si el descuento es real."
 
 ### Monetización
 - Afiliados Mercado Libre: "hasta 15%" (especial lanzamiento); Clarín reporta ~8% directa / 4% indirecta en categorías generales. % exacto de neumáticos: verificar dentro del panel. Requiere monotributo tras 60 días.
-- Leads a gomerías (destacado por ciudad, CPL) — probablemente lo más rentable.
 - AdSense (RPM autos estimado US$1–3, sin verificar).
 - **Escenario estimado** (50k visitas/mes al año 1): US$400–700/mes. Es una estimación, no un dato.
 
 ## Alcance
 **MVP (Fase 1)**: home con buscador por medida, 10 páginas /medida con datos de EJEMPLO, diseño premium, SEO básico, deploy.
 **Fase 2**: datos reales de 4 tiendas, historial, cron 2x/día.
-**Fase 3**: /auto, /marca, /rodado, /cuotas, leads, afiliados, sitemap, analítica.
+**Fase 3**: /auto, /marca, /rodado, /cuotas, afiliados, sitemap, analítica.
 **Después**: motos, camionetas, alertas de precio por mail (Kit), más tiendas, ML API.

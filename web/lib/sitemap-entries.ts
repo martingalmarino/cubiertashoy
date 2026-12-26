@@ -75,12 +75,6 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     },
     {
-      url: `${base}/para-gomerias`,
-      lastModified: fallback,
-      changeFrequency: "monthly",
-      priority: 0.4,
-    },
-    {
       url: `${base}/como-ganamos-plata`,
       lastModified: fallback,
       changeFrequency: "monthly",
