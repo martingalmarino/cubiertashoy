@@ -1,7 +1,6 @@
 "use client";
 
 import Script from "next/script";
-import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
@@ -9,7 +8,6 @@ const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
 export function Analytics() {
   return (
     <>
-      <VercelAnalytics />
       <SpeedInsights />
       {gaId ? (
         <>
