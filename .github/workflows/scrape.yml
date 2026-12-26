@@ -24,6 +24,10 @@ jobs:
       SITE_URL: ${{ secrets.SITE_URL }}
       REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
       ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+      # Opcional: proxy residencial si Frávega/Cloudflare bloquea IPs de Actions.
+      SCRAPER_HTTP_PROXY: ${{ secrets.SCRAPER_HTTP_PROXY }}
+      HTTPS_PROXY: ${{ secrets.SCRAPER_HTTP_PROXY }}
+      HTTP_PROXY: ${{ secrets.SCRAPER_HTTP_PROXY }}
       PYTHONUNBUFFERED: "1"
 
     steps:
@@ -49,14 +53,29 @@ jobs:
         run: python refresh_stats.py
 
       - name: Revalidate site
-        if: ${{ env.SITE_URL != '' && env.REVALIDATE_SECRET != '' }}
+        if: ${{ env.REVALIDATE_SECRET != '' }}
         run: |
           set -euo pipefail
-          SITE="${SITE_URL%/}"
-          curl -fsS -X POST "${SITE}/api/revalidate" \
+          # curl -f NO falla en 308. El host *.vercel.app redirige a www y
+          # el POST nunca llega al handler → cache stale con "success" falso.
+          CANONICAL="https://www.precioneumaticos.com.ar"
+          SITE="${SITE_URL:-$CANONICAL}"
+          SITE="${SITE%/}"
+          case "$SITE" in
+            *cubiertashoy.vercel.app*|http://localhost*|http://127.0.0.1*)
+              echo "SITE_URL='$SITE' no es el canónico; usando $CANONICAL"
+              SITE="$CANONICAL"
+              ;;
+          esac
+          echo "Revalidando $SITE/api/revalidate"
+          RESP="$(curl -sS -X POST "${SITE}/api/revalidate" \
             -H "x-revalidate-secret: ${REVALIDATE_SECRET}" \
             -H "Content-Type: application/json" \
-            -d '{}'
+            -d '{}' \
+            -w "\nHTTP_CODE:%{http_code}\n")"
+          echo "$RESP"
+          echo "$RESP" | grep -q 'HTTP_CODE:200'
+          echo "$RESP" | grep -q '"ok":\s*true'
 
       - name: Health checks
         working-directory: scrapers

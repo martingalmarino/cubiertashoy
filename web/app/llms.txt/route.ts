@@ -70,7 +70,9 @@ Los precios salen de fichas públicas de ${nombres}. Mostramos precio por unidad
   return new Response(body, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      // Corto en CDN: el cron revalida con POST /api/revalidate; s-maxage alto
+      // dejaba tiendas/fechas viejas aunque el data cache ya estuviera fresco.
+      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
     },
   });
 }
