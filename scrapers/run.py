@@ -43,12 +43,15 @@ def _print_stats(slug: str, offers: list) -> None:
         size_slug(o.parsed.ancho, o.parsed.perfil, o.parsed.rodado) for o in offers
     }
     brands = Counter(o.marca for o in offers)
-    top = ", ".join(f"{b} ({n})" for b, n in brands.most_common(8))
+    top = ", ".join(f"{b} ({n})" for b, n in brands.most_common(12))
+    all_brands = ", ".join(sorted(brands.keys()))
     print(
         f"STATS[{slug}] products={len(offers)} sizes={len(sizes)} "
         f"brands={len(brands)}"
         + (f" top=[{top}]" if top else "")
     )
+    if all_brands:
+        print(f"STATS[{slug}] marcas=[{all_brands}]")
 
 
 def main() -> int:
@@ -107,6 +110,14 @@ def main() -> int:
 
     dry_run = bool(args.dry_run or args.stats)
 
+    # Calzetta: adapter listo para stats/dry-run, nunca escribe a Neon.
+    if any(slug == "calzetta" for slug, _ in selected) and not dry_run:
+        logging.error(
+            "calzetta no puede escribir a la DB (fuera del cron / Cloudflare). "
+            "Usá --dry-run o --stats."
+        )
+        return 2
+
     # Dry-run sin medida → una sola (checklist). --stats usa todo el seed.
     medida = args.medida
     if dry_run and not medida and not args.stats:
@@ -123,7 +134,9 @@ def main() -> int:
 
     exit_code = 0
     for slug, cls in selected:
-        scraper = cls(dry_run=dry_run)
+        # calzetta nunca persiste (aunque se fuerce dry_run=False).
+        store_dry = True if slug == "calzetta" else dry_run
+        scraper = cls(dry_run=store_dry)
         run_id = None
         try:
             run_id = scraper.start_run()
@@ -146,7 +159,7 @@ def main() -> int:
                 saved,
                 result.errores,
             )
-            if not dry_run and saved == 0:
+            if not store_dry and saved == 0:
                 logging.warning("[%s] 0 productos guardados", slug)
         except Exception as exc:  # noqa: BLE001
             logging.exception("[%s] falló: %s", slug, exc)

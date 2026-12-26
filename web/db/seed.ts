@@ -65,7 +65,7 @@ const STORES = [
     slug: "calzetta",
     nombre: "Calzetta",
     url: "https://calzetta.com.ar",
-    logoUrl: "/logos/calzetta.svg",
+    logoUrl: "/logos/calzetta.png",
     plataforma: "woocommerce" as const,
   },
   {

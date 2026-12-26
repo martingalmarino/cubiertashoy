@@ -8,7 +8,7 @@
 | `360-neumaticos.png` | PNG 3973×1449, transparente | https://360neumaticos.com.ar/wp-content/uploads/2025/03/cropped-LOGO-360-NEUMATICOS-sin-fondo-negro.png |
 | `fravega.png` | PNG 1200×630 | https://www.fravega.com/static/logo-fravega@3x.png |
 | `neumater.svg` | SVG wordmark oscuro para UI clara (logo oficial blanco en `neumater-original.png`) | https://neumater.com.ar/wp-content/uploads/2025/03/logo-neumater-blanco-ch-4-1.png |
-| `calzetta.svg` | SVG wordmark (logo oficial no accesible: Cloudflare) | placeholder tipográfico |
+| `calzetta.png` | PNG 128×128 (favicon público; sitio bloquea logo completo) | https://www.google.com/s2/favicons?domain=calzetta.com.ar&sz=128 |
 
 `_preview.png` = vista de los 4 sobre fondo blanco. Uso: solo para identificar la tienda en el comparador (uso nominativo); si alguna tienda lo pide, se reemplaza por el nombre en texto.
 Antes de subir a producción, achicá `360-neumaticos.png` (ej. 600 px de ancho) o dejalo a `next/image`.

@@ -8,6 +8,8 @@ from typing import Any, Optional
 
 from base import OfferRow, ScrapeResult, Scraper, absolutize, extract_modelo, unit_price
 from filters import is_tire_title
+from marcas import resolve_marca
+from offers_util import drop_inflated_kits
 from parser import matches_size, parse_titulo
 
 log = logging.getLogger("scrapers.vtex")
@@ -99,7 +101,9 @@ def _offer_from_product(
     precio_u = unit_price(price, unidades)
     lista_u = unit_price(list_price, unidades) if list_price else None
 
-    marca = (product.get("brand") or "").strip() or "—"
+    marca = resolve_marca(product.get("brand"), titulo)
+    if not marca:
+        return None
     modelo = extract_modelo(titulo, marca, parsed)
     external_id = str(product.get("productId") or item.get("itemId") or "")
     link = product.get("link") or product.get("linkText") or ""
@@ -270,10 +274,13 @@ class FravegaScraper(Scraper):
                 log.warning("Frávega: tope de seguridad de paginación")
                 break
 
+        before = len(result.offers)
+        result.offers = drop_inflated_kits(result.offers)
         log.info(
-            "Frávega: catálogo API=%s, match seed=%s (offset final %s)",
+            "Frávega: catálogo API=%s, match seed=%s (offset final %s, kits inflados −%s)",
             catalog_total if catalog_total is not None else "?",
             len(result.offers),
             offset,
+            before - len(result.offers),
         )
         return result

@@ -4,7 +4,12 @@ import medidasJson from "@/data/medidas.json";
 import ofertasJson from "@/data/ofertas-ejemplo.json";
 import vehiclesJson from "@/data/vehicles.json";
 import { displayMarcaNombre, marcaToSlug } from "@/lib/marca-nombre";
-import { ACCESSORY_SQL_REGEX, filterTireOfertas } from "@/lib/oferta-tire";
+import {
+  ACCESSORY_SQL_REGEX,
+  filterInStock,
+  filterTireOfertas,
+  offersForAggregate,
+} from "@/lib/oferta-tire";
 import { percentile } from "@/lib/stats";
 import type {
   AutoMedida,
@@ -73,6 +78,7 @@ type DbOfferRow = {
   precio_lista: number | null;
   cuotas_sin_interes: number | null;
   colocacion_incluida: boolean | null;
+  en_stock: boolean | null;
 };
 
 type DbHistRow = {
@@ -114,6 +120,8 @@ function rowToOferta(row: DbOfferRow): Oferta {
     tituloOriginal: row.titulo_original ?? undefined,
     // Scrapers ya guardan precio unitario; no re-dividir en filterTireOfertas.
     unidadesPorPaquete: 1,
+    kitUnits: row.unidades_por_paquete ?? 1,
+    enStock: row.en_stock,
   };
 }
 
@@ -143,7 +151,8 @@ async function fetchOfertasFromDb(slug: string): Promise<Oferta[] | null> {
         ps.precio_unitario_tarjeta,
         ps.precio_lista,
         ps.cuotas_sin_interes,
-        ps.colocacion_incluida
+        ps.colocacion_incluida,
+        ps.en_stock
       FROM price_snapshots ps
       JOIN products p ON p.id = ps.product_id
       JOIN stores s ON s.id = p.store_id
@@ -188,6 +197,7 @@ async function fetchHistorialFromDb(
       JOIN sizes sz ON sz.id = p.size_id
       WHERE p.activo = TRUE
         AND sz.slug = ${slug}
+        AND COALESCE(ps.en_stock, TRUE) = TRUE
         AND NOT (
           COALESCE(p.titulo_original, '') ~* ${accessoryRe}
           OR COALESCE(p.modelo, '') ~* ${accessoryRe}
@@ -308,9 +318,9 @@ export async function getOfertas(slug: string): Promise<OfertaEnriquecida[]> {
 }
 
 export async function getPrecioDesde(slug: string): Promise<number | null> {
-  const list = await getOfertas(slug);
+  const list = filterInStock(await getOfertas(slug));
   if (list.length === 0) return null;
-  return list[0]!.precioEfectivo;
+  return Math.min(...list.map((o) => o.precioEfectivo));
 }
 
 /** Variación semanal aproximada vs mediana de hace 7 días. */
@@ -369,7 +379,8 @@ export async function getMedidaResumen(slug: string): Promise<MedidaResumen> {
   const minimo90d =
     hist90.length > 0 ? Math.min(...hist90.map((h) => h.min)) : null;
 
-  const tiendas = new Set(of.map((o) => o.tiendaId));
+  const forCounts = offersForAggregate(of);
+  const tiendas = new Set(forCounts.map((o) => o.tiendaId));
   // max(captured_at) ≈ el snapshot más reciente → menor "hace X h"
   const actualizadoHaceHoras =
     of.length > 0
@@ -380,7 +391,7 @@ export async function getMedidaResumen(slug: string): Promise<MedidaResumen> {
     medianaHoy: hoy?.mediana ?? null,
     minimo90d,
     tendencia30d,
-    ofertasCount: of.length,
+    ofertasCount: forCounts.length,
     tiendasCount: tiendas.size,
     actualizadoHaceHoras,
   };
@@ -590,6 +601,7 @@ export async function getMarcaCatalog(): Promise<
 
   const out = [];
   for (const [slug, ofertas] of byMarca) {
+    const agg = offersForAggregate(ofertas);
     const modelos = [
       ...new Set(ofertas.map((o) => o.modelo).filter((m) => m && m !== "—")),
     ].sort((a, b) => a.localeCompare(b, "es"));
@@ -602,23 +614,26 @@ export async function getMarcaCatalog(): Promise<
     const medidas = [...byMedida.entries()]
       .map(([mslug, list]) => {
         const medida = getMedida(mslug);
+        const stock = filterInStock(list);
+        const priced = stock.length > 0 ? stock : list;
         return {
           slug: mslug,
           label: medida?.label ?? mslug,
-          precioDesde: Math.min(...list.map((o) => o.precioEfectivo)),
-          count: list.length,
+          precioDesde: Math.min(...priced.map((o) => o.precioEfectivo)),
+          count: offersForAggregate(list).length,
         };
       })
       .sort((a, b) => a.label.localeCompare(b.label, "es"));
 
+    const pricedAgg = agg.length > 0 ? agg : ofertas;
     out.push({
       slug,
       nombre: displayMarcaNombre(slug, ofertas[0]!.marca),
-      ofertasCount: ofertas.length,
+      ofertasCount: agg.length || ofertas.length,
       modelos,
       medidas,
-      precioMin: Math.min(...ofertas.map((o) => o.precioEfectivo)),
-      precioMax: Math.max(...ofertas.map((o) => o.precioEfectivo)),
+      precioMin: Math.min(...pricedAgg.map((o) => o.precioEfectivo)),
+      precioMax: Math.max(...pricedAgg.map((o) => o.precioEfectivo)),
     });
   }
   return out.sort((a, b) => b.ofertasCount - a.ofertasCount);
@@ -736,12 +751,16 @@ export async function getMarcasEnMedida(
     map.set(s, list);
   }
   return [...map.entries()]
-    .map(([slug, list]) => ({
-      slug,
-      nombre: displayMarcaNombre(slug, list[0]!.marca),
-      count: list.length,
-      precioDesde: Math.min(...list.map((o) => o.precioEfectivo)),
-    }))
+    .map(([slug, list]) => {
+      const agg = offersForAggregate(list);
+      const priced = agg.length > 0 ? agg : list;
+      return {
+        slug,
+        nombre: displayMarcaNombre(slug, list[0]!.marca),
+        count: agg.length || list.length,
+        precioDesde: Math.min(...priced.map((o) => o.precioEfectivo)),
+      };
+    })
     .sort((a, b) => a.precioDesde - b.precioDesde);
 }
 

@@ -18,6 +18,7 @@ import {
 } from "@/lib/data";
 import { displayMarcaNombre } from "@/lib/marca-nombre";
 import { formatARS } from "@/lib/format";
+import { offersForAggregate } from "@/lib/oferta-tire";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
 
 type PageProps = {
@@ -36,9 +37,10 @@ export async function generateMetadata({
   if (!medida) return { title: "No encontrada", robots: { index: false, follow: false } };
 
   const ofertas = await getOfertasByMedidaAndMarca(slug, marca);
-  const thin = ofertas.length < MIN_INDEXABLE_OFFERS;
+  const agg = offersForAggregate(ofertas);
+  const thin = agg.length < MIN_INDEXABLE_OFFERS;
   const nombre = displayMarcaNombre(marca, ofertas[0]?.marca);
-  const desde = ofertas[0]?.precioEfectivo;
+  const desde = agg[0]?.precioEfectivo;
   const title =
     desde != null
       ? `Precio neumáticos ${nombre} ${medida.label} | desde ${formatARS(desde)} | ${SITE_NAME_SHORT}`
@@ -60,14 +62,13 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
   if (!medida) notFound();
 
   const ofertas = await getOfertasByMedidaAndMarca(slug, marca);
+  const agg = offersForAggregate(ofertas);
   const nombre = displayMarcaNombre(marca, ofertas[0]?.marca);
-  const thin = ofertas.length < MIN_INDEXABLE_OFFERS;
+  const thin = agg.length < MIN_INDEXABLE_OFFERS;
   const ejemplo = isExampleData(ofertas);
-  const desde = ofertas[0]?.precioEfectivo ?? null;
+  const desde = agg[0]?.precioEfectivo ?? null;
   const hasta =
-    ofertas.length > 0
-      ? Math.max(...ofertas.map((o) => o.precioEfectivo))
-      : null;
+    agg.length > 0 ? Math.max(...agg.map((o) => o.precioEfectivo)) : null;
   const base = getSiteUrl();
   const pageUrl = `${base}/medida/${slug}/${marca}`;
 
@@ -103,7 +104,7 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
             priceCurrency: "ARS",
             lowPrice: desde,
             highPrice: hasta,
-            offerCount: ofertas.length,
+            offerCount: agg.length,
           },
         }
       : null;

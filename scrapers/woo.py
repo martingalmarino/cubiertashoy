@@ -7,6 +7,8 @@ from typing import Any, Optional
 
 from base import OfferRow, ScrapeResult, Scraper, extract_modelo, unit_price
 from filters import is_tire_title
+from marcas import resolve_marca
+from offers_util import drop_inflated_kits
 from parser import matches_size, parse_titulo
 
 log = logging.getLogger("scrapers.woo")
@@ -39,16 +41,13 @@ def _header(headers: Any, name: str) -> Optional[str]:
     return None
 
 
-def _marca_from_product(product: dict[str, Any], titulo: str) -> str:
+def _brand_hint(product: dict[str, Any]) -> Optional[str]:
     brands = product.get("brands") or []
     if isinstance(brands, list) and brands:
         name = (brands[0].get("name") or "").strip()
         if name:
-            # Store API a veces guarda "GT" para GT Radial.
-            if name.upper() == "GT" and "radial" in titulo.lower():
-                return "GT Radial"
             return name
-    return _guess_marca(titulo)
+    return None
 
 
 def _offer_from_product(
@@ -76,7 +75,9 @@ def _offer_from_product(
     precio_u = unit_price(precio, unidades)
     lista_u = unit_price(regular, unidades) if regular else None
 
-    marca = _marca_from_product(product, titulo)
+    marca = resolve_marca(_brand_hint(product), titulo)
+    if not marca:
+        return None
     modelo = extract_modelo(titulo, marca, parsed)
 
     return OfferRow(
@@ -93,29 +94,6 @@ def _offer_from_product(
         colocacion_incluida=None,
         en_stock=bool(product.get("is_in_stock")),
     )
-
-
-def _guess_marca(titulo: str) -> str:
-    skip = {
-        "cubierta",
-        "cubiertas",
-        "neumatico",
-        "neumático",
-        "neumáticos",
-        "neumaticos",
-        "kit",
-        "juego",
-        "de",
-    }
-    for part in titulo.replace("/", " ").split():
-        clean = part.strip(",.-")
-        if clean.lower() in skip:
-            continue
-        if clean.isdigit():
-            continue
-        if len(clean) >= 2:
-            return clean
-    return "—"
 
 
 class WooStoreScraper(Scraper):
@@ -192,13 +170,16 @@ class WooStoreScraper(Scraper):
                 log.warning("%s: tope de seguridad de paginación", self.store_slug)
                 break
 
+        before = len(result.offers)
+        result.offers = drop_inflated_kits(result.offers)
         log.info(
-            "%s: catálogo API=%s, match seed=%s (páginas recorridas %s/%s)",
+            "%s: catálogo API=%s, match seed=%s (páginas %s/%s, kits inflados −%s)",
             self.store_slug,
             catalog_total or "?",
             len(result.offers),
             min(page, total_pages),
             total_pages,
+            before - len(result.offers),
         )
         return result
 

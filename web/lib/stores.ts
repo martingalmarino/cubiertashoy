@@ -6,7 +6,7 @@ export const STORE_LOGOS: Record<string, string> = {
   "360-neumaticos": "/logos/360-neumaticos.png",
   fravega: "/logos/fravega.png",
   neumater: "/logos/neumater.svg",
-  calzetta: "/logos/calzetta.svg",
+  calzetta: "/logos/calzetta.png",
   mercadolibre: "/logos/mercadolibre.svg",
 };
 

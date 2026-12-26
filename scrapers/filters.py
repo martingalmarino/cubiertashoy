@@ -19,26 +19,30 @@ _ACCESSORY_RE = re.compile(
     re.IGNORECASE | re.VERBOSE,
 )
 
-# Extra en scrape: accesorios/llantas que no son neumático (no entran a Neon).
+# Extra en scrape: accesorios/llantas/cámaras/combos que no son neumático.
 _NON_TIRE_EXTRA_RE = re.compile(
     r"""
-    \b(
-        inflador
-        | compresor
-        | c[aá]maras?\s+de\s+aire
-        | tapa\s+de\s+v[aá]lvula
-        | sensor\s+tpms
-        | llave\s+de\s+cruz
-        | tuerca(?:s)?\s+de\s+seguridad
-        | embellecedor(?:es)?
-        | protector(?:es)?\s+de\s+llanta
-        | rin(?:es)?\b
-        | wheel\s+rim
-        | aleaci[oó]n\s+(?:de\s+)?llanta
-        | llantas?\s+de\s+aleaci[oó]n
-        | kit\s+de\s+reparaci[oó]n
-        | banco\s+neum[aá]tico
-    )\b
+    (?:
+        ^\s*llantas?\b
+        | \bllantas?\s+aleaci[oó]n\b
+        | \baleaci[oó]n\s+(?:de\s+)?llanta
+        | \bllantas?\s+de\s+aleaci[oó]n
+        | \binflador\b
+        | \bcompresor\b
+        | \bc[aá]maras?(?:\s+de\s+aire)?\b
+        | \btapa\s+de\s+v[aá]lvula\b
+        | \bsensor\s+tpms\b
+        | \bllave\s+de\s+cruz\b
+        | \btuerca(?:s)?\s+de\s+seguridad\b
+        | \bembellecedor(?:es)?\b
+        | \bprotector(?:es)?\s+de\s+llanta\b
+        | \brin(?:es)?\b
+        | \bwheel\s+rim\b
+        | \bkit\s+de\s+reparaci[oó]n\b
+        | \bbanco\s+neum[aá]tico\b
+        # Combo llanta + cubierta (ej. "LLANTA ALEACION 15 … + 205/65R15")
+        | \bllantas?\b[\s\S]{0,80}\+\s*\d{3}
+    )
     """,
     re.IGNORECASE | re.VERBOSE,
 )

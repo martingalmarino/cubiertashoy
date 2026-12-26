@@ -34,6 +34,7 @@ import {
 import { fechaActualizacionCopy } from "@/lib/fecha-copy";
 import { formatARS } from "@/lib/format";
 import { getMedidaFaqItems } from "@/lib/faq-medida";
+import { offersForAggregate } from "@/lib/oferta-tire";
 import {
   faqPageJsonLd,
   resolveSeoCopy,
@@ -155,7 +156,8 @@ export default async function MedidaPage({ params }: PageProps) {
   const parecidas = getMedidasParecidas(slug);
   const autos = getAutosPorMedida(slug);
   const marcas = await getMarcasEnMedida(slug);
-  const cheapest = ofertas[0] ?? null;
+  const agg = offersForAggregate(ofertas);
+  const cheapest = agg[0] ?? null;
   const ejemplo = isExampleData(ofertas);
   const pageUrl = `${base}/medida/${medida.slug}`;
   const hist90 = historial.slice(-90);
@@ -220,9 +222,9 @@ export default async function MedidaPage({ params }: PageProps) {
             priceCurrency: "ARS",
             lowPrice: String(cheapest.precioEfectivo),
             highPrice: String(
-              Math.max(...ofertas.map((o) => o.precioEfectivo))
+              Math.max(...agg.map((o) => o.precioEfectivo))
             ),
-            offerCount: ofertas.length,
+            offerCount: agg.length,
             availability: "https://schema.org/InStock",
             url: pageUrl,
           },

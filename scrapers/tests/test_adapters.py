@@ -58,11 +58,12 @@ def test_neumater_fixture_uses_brands_and_kits() -> None:
     products = _load("neumater_products.json")
     offers = [o for p in products if (o := woo_offer(p, SEED_SIZES))]
     assert len(offers) >= 2
-    marcas = {o.marca.upper() for o in offers}
-    assert marcas & {"WANLI", "GT RADIAL", "GT"}
+    marcas = {o.marca for o in offers}
+    assert marcas & {"Wanli", "GT Radial"}
     kits = [o for o in offers if o.parsed.unidades_por_paquete == 2]
     assert kits
     assert all(o.precio_efectivo > 0 for o in offers)
+    assert "65R14" not in marcas
 
 
 def test_neumater_excludes_inflador_and_zero_price() -> None:
@@ -82,7 +83,9 @@ def test_calzetta_fixture_kit_unit_price() -> None:
     kit = next(o for o in offers if o.parsed.unidades_por_paquete == 4)
     # 480000 / 4 = 120000
     assert kit.precio_efectivo == 120_000
-    assert kit.marca.upper() == "MICHELIN"
+    assert kit.marca == "Michelin"
+    marcas = {o.marca for o in offers}
+    assert marcas == {"Continental", "Michelin", "Fate"}
     assert all("cadena" not in o.titulo_original.lower() for o in offers)
 
 

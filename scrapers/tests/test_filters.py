@@ -27,6 +27,8 @@ def test_acepta_cubiertas(titulo: str) -> None:
         "Juego de cadenas nieve y barro",
         "Inflador portátil digital",
         "Llanta de aleación 15 pulgadas",
+        "LLANTA ALEACION 15 FORD ECOSPORT + 205/65R15 94T POWERCONTACT 2 CONTI",
+        "CAMARA 900R20",
         "Banco neumático para mecánico",
     ],
 )
