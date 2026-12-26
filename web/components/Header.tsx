@@ -121,7 +121,7 @@ export function Header({ medidas = [], vehicles = [] }: HeaderProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-borde bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-borde bg-superficie/90 backdrop-blur-md">
         <div className="container-site flex h-14 min-w-0 items-center gap-2 md:h-16 md:gap-3">
           <Logo />
 

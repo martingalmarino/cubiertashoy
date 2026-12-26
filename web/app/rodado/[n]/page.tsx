@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
+import { MedidaLinkCard } from "@/components/MedidaLinkCard";
 import { PricesSourceBanner } from "@/components/PricesSourceBanner";
+import { SectionEyebrow } from "@/components/SectionEyebrow";
 import {
   getRodadoLinkLabel,
   getRodadoSeoCopy,
@@ -13,7 +15,6 @@ import {
   getMedidasPorRodado,
   RODADOS,
 } from "@/lib/data";
-import { formatARS } from "@/lib/format";
 import {
   isRodadoIndexable,
   robotsIfNotIndexable,
@@ -101,7 +102,8 @@ export default async function RodadoPage({ params }: PageProps) {
         />
 
         <header className="mt-6 max-w-2xl sm:mt-8">
-          <h1 className="text-3xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-4xl">
+          <SectionEyebrow>Rodado</SectionEyebrow>
+          <h1 className="mt-2 font-heading text-3xl font-extrabold tracking-[-0.03em] text-tinta-900 sm:text-4xl">
             {seo?.h1 ?? `Cubiertas R${rodado}`}
           </h1>
           <p className="mt-2 text-base leading-relaxed text-tinta-500">
@@ -116,13 +118,13 @@ export default async function RodadoPage({ params }: PageProps) {
         </header>
 
         {thin ? (
-          <p className="mt-6 rounded-xl border border-borde bg-fondo px-4 py-4 text-sm text-tinta-500">
+          <p className="mt-6 rounded-[20px] border border-borde bg-fondo px-4 py-4 text-sm text-tinta-500">
             Todavía hay pocas ofertas en R{rodado}.
           </p>
         ) : null}
 
         {seo ? (
-          <h2 className="mt-8 text-xl font-semibold tracking-[-0.02em] text-tinta-900 md:text-2xl">
+          <h2 className="mt-8 font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900 md:text-2xl">
             {seo.listadoH2}
           </h2>
         ) : null}
@@ -132,29 +134,12 @@ export default async function RodadoPage({ params }: PageProps) {
         >
           {medidas.map((m) => (
             <li key={m.slug}>
-              <Link
+              <MedidaLinkCard
                 href={`/medida/${m.slug}`}
-                className="flex min-h-16 flex-col justify-center rounded-xl border border-borde bg-superficie px-4 py-3 shadow-card transition-shadow hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-accion-600"
-              >
-                <span className="font-mono text-lg font-semibold tabular-nums text-tinta-900">
-                  {m.label}
-                </span>
-                <span className="mt-1 text-sm text-tinta-500">
-                  {m.precioDesde != null ? (
-                    <>
-                      desde{" "}
-                      <span className="font-mono tabular-nums text-tinta-800">
-                        {formatARS(m.precioDesde)}
-                      </span>
-                    </>
-                  ) : (
-                    "sin precio reciente"
-                  )}
-                  {" · "}
-                  <span className="font-mono tabular-nums">{m.ofertasCount}</span>{" "}
-                  ofertas
-                </span>
-              </Link>
+                label={m.label}
+                precioDesde={m.precioDesde}
+                ofertasCount={m.ofertasCount}
+              />
             </li>
           ))}
         </ul>
@@ -163,7 +148,7 @@ export default async function RodadoPage({ params }: PageProps) {
           <div className="mt-10 max-w-3xl space-y-8">
             {seo.secciones.map((section) => (
               <section key={section.title}>
-                <h2 className="text-xl font-semibold tracking-[-0.02em] text-tinta-900 md:text-2xl">
+                <h2 className="font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900 md:text-2xl">
                   {section.title}
                 </h2>
                 {section.paragraphs.map((paragraph) => (
@@ -178,13 +163,13 @@ export default async function RodadoPage({ params }: PageProps) {
             ))}
 
             <section>
-              <h2 className="text-xl font-semibold tracking-[-0.02em] text-tinta-900 md:text-2xl">
+              <h2 className="font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900 md:text-2xl">
                 {seo.faqsTitle}
               </h2>
               <div className="mt-4 space-y-6">
                 {seo.faqs.map((faq) => (
                   <div key={faq.q}>
-                    <h3 className="text-lg font-semibold tracking-[-0.02em] text-tinta-900">
+                    <h3 className="font-heading text-lg font-bold tracking-[-0.02em] text-tinta-900">
                       {faq.q}
                     </h3>
                     <p className="mt-2 text-base leading-relaxed text-tinta-700">
@@ -199,7 +184,7 @@ export default async function RodadoPage({ params }: PageProps) {
 
         <nav aria-label="Otros rodados" className="mt-10 max-w-3xl">
           {seo ? (
-            <h2 className="text-xl font-semibold tracking-[-0.02em] text-tinta-900 md:text-2xl">
+            <h2 className="font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900 md:text-2xl">
               {seo.otrosRodadosH2}
             </h2>
           ) : null}

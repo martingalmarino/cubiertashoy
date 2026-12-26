@@ -4,7 +4,7 @@ import { TreadPattern } from "@/components/visual/TreadPattern";
 
 export function Footer() {
   return (
-    <footer className="relative mt-auto overflow-hidden bg-asfalto-950 text-papel">
+    <footer className="relative mt-auto overflow-hidden border-t border-borde bg-asfalto-950 text-papel">
       <svg
         className="pointer-events-none absolute inset-0 h-full w-full text-white opacity-[0.04]"
         aria-hidden
@@ -19,8 +19,8 @@ export function Footer() {
         <div className="space-y-3 sm:col-span-2 lg:col-span-1">
           <Logo inverse />
           <p className="max-w-xs text-sm text-tinta-400">
-            El mejor precio de tu cubierta, hoy. Comparamos tiendas de todo el
-            país.
+            Compará precios de neumáticos por medida. Datos de tiendas de
+            Argentina, actualizados dos veces al día.
           </p>
         </div>
 

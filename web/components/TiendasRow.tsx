@@ -18,16 +18,18 @@ export function TiendasRow({ tiendas }: TiendasRowProps) {
       {tiendas.map((t) => (
         <li
           key={t.id}
-          className="rounded-xl border border-borde bg-superficie p-4 shadow-card"
+          className="rounded-[20px] border border-borde bg-superficie p-4 shadow-card transition-shadow duration-200 hover:shadow-card-hover"
         >
-          <div className="grid h-16 w-full place-items-center rounded-lg bg-white px-3">
+          <div className="grid h-16 w-full place-items-center rounded-xl bg-fondo px-3">
             <StoreLogo storeId={t.id} nombre={t.nombre} size="lg" />
           </div>
-          <p className="mt-4 rounded-lg bg-fondo px-3 py-2 text-sm text-tinta-500">
-            <span className="font-mono font-semibold tabular-nums text-tinta-900">
-              {t.ofertas}
-            </span>{" "}
-            {t.ofertas === 1 ? "oferta" : "ofertas"}
+          <p className="mt-4 flex items-center justify-between rounded-xl bg-fondo px-3 py-2 text-sm text-tinta-500">
+            <span>
+              <span className="font-mono font-semibold tabular-nums text-tinta-900">
+                {t.ofertas}
+              </span>{" "}
+              {t.ofertas === 1 ? "oferta" : "ofertas"}
+            </span>
           </p>
         </li>
       ))}

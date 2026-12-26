@@ -259,7 +259,7 @@ export default async function MedidaPage({ params }: PageProps) {
 
         <header className="mt-6 flex flex-col items-start gap-3 sm:mt-8 sm:gap-4">
           <MedidaBadge label={medida.label} />
-          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-tinta-900 sm:text-4xl lg:text-[44px] lg:leading-[1.1]">
+          <h1 className="font-heading text-[28px] font-extrabold leading-tight tracking-[-0.03em] text-tinta-900 sm:text-4xl lg:text-[44px] lg:leading-[1.1]">
             {copy?.h1 || `Precio de neumáticos ${medida.label} hoy`}
           </h1>
           {!copy ? (
@@ -330,7 +330,8 @@ export default async function MedidaPage({ params }: PageProps) {
           </div>
         ) : (
           <>
-            <div className="mt-8 grid gap-4 lg:grid-cols-5 lg:gap-6">
+            {/* Arriba: más barato + resumen lado a lado en desktop */}
+            <div className="mt-8 grid items-stretch gap-4 lg:grid-cols-5 lg:gap-6">
               <div className="lg:col-span-3">
                 {cheapest && (
                   <CheapestCard
@@ -348,6 +349,7 @@ export default async function MedidaPage({ params }: PageProps) {
               </div>
             </div>
 
+            {/* Historial más alto, con selector 30/90/180 */}
             <div className="my-10">
               <PriceHistoryChartLazy
                 historial={historial}
@@ -355,10 +357,11 @@ export default async function MedidaPage({ params }: PageProps) {
               />
             </div>
 
+            {/* Tabla de tiendas */}
             <section className="my-10" aria-labelledby="cubiertas-tiendas">
               <h2
                 id="cubiertas-tiendas"
-                className="mb-4 text-xl font-semibold tracking-[-0.02em] text-tinta-900 md:text-2xl"
+                className="mb-4 font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900 md:text-2xl"
               >
                 Cubiertas {medida.label} en tiendas
               </h2>

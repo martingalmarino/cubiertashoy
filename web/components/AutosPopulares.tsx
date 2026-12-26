@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { SectionEyebrow } from "@/components/SectionEyebrow";
 import { formatARS } from "@/lib/format";
 import type { AutoPopular } from "@/lib/data";
 
@@ -18,7 +20,8 @@ export function AutosPopulares({ autos }: AutosPopularesProps) {
     <div>
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-xl font-semibold tracking-[-0.02em] text-tinta-900 md:text-2xl">
+          <SectionEyebrow>Por auto</SectionEyebrow>
+          <h2 className="mt-2 font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900 md:text-2xl">
             Autos populares
           </h2>
           <p className="mt-2 text-tinta-500">
@@ -27,7 +30,7 @@ export function AutosPopulares({ autos }: AutosPopularesProps) {
         </div>
         <Link
           href="/auto"
-          className="hidden shrink-0 text-sm font-medium text-tinta-900 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600 md:inline"
+          className="hidden shrink-0 text-sm font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600 md:inline"
         >
           Ver todos →
         </Link>
@@ -38,19 +41,25 @@ export function AutosPopulares({ autos }: AutosPopularesProps) {
           <li key={a.slug}>
             <Link
               href={`/auto/${a.slug}`}
-              className="flex h-full min-h-28 flex-col rounded-xl border border-borde bg-superficie p-4 shadow-card transition-shadow duration-200 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2"
+              className="group flex h-full min-h-28 flex-col rounded-[20px] border border-borde bg-superficie p-4 shadow-card transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2 motion-reduce:transform-none"
             >
-              <p className="text-xs font-medium uppercase tracking-[0.06em] text-tinta-500">
-                {a.marca}
-              </p>
-              <p className="mt-0.5 text-base font-semibold tracking-[-0.02em] text-tinta-900">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+                  {a.marca}
+                </p>
+                <ArrowUpRight
+                  className="size-4 shrink-0 text-tinta-400 transition-colors group-hover:text-accion-600"
+                  aria-hidden
+                />
+              </div>
+              <p className="mt-0.5 font-heading text-base font-bold tracking-[-0.02em] text-tinta-900">
                 {a.modelo}
               </p>
               <p className="mt-3 font-mono text-sm font-semibold tabular-nums text-tinta-800">
                 {a.medidaLabel}
               </p>
               {a.precioDesde != null ? (
-                <p className="mt-1 font-mono text-sm tabular-nums text-tinta-500">
+                <p className="mt-1 font-heading text-sm font-bold tabular-nums text-tinta-500">
                   desde {formatARS(a.precioDesde)}
                 </p>
               ) : (

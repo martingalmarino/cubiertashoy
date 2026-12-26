@@ -25,7 +25,7 @@ export function PriceCard({ oferta, destacada }: PriceCardProps) {
   return (
     <article
       className={cn(
-        "flex w-full min-w-0 flex-col gap-3 rounded-xl border bg-superficie p-4 shadow-card",
+        "flex w-full min-w-0 flex-col gap-3 rounded-[20px] border bg-superficie p-4 shadow-card",
         destacada ? "border-l-[3px] border-ahorro-600" : "border-borde"
       )}
     >
@@ -48,7 +48,7 @@ export function PriceCard({ oferta, destacada }: PriceCardProps) {
 
       <div className="flex min-w-0 items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-xl font-bold tabular-nums text-tinta-900">
+          <p className="font-heading text-xl font-bold tabular-nums text-tinta-900">
             {formatARS(oferta.precioEfectivo)}
           </p>
           <p className="mt-0.5 font-mono text-xs tabular-nums text-tinta-500">

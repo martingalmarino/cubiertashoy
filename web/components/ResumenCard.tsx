@@ -28,20 +28,21 @@ export function ResumenCard({
   }
 
   return (
-    <aside className="rounded-xl border border-borde bg-superficie p-5 shadow-card sm:p-6 lg:sticky lg:top-24">
-      <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+    <aside className="h-full rounded-[24px] border border-borde bg-superficie p-5 shadow-card sm:p-6 lg:sticky lg:top-24">
+      <p className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.12em] text-tinta-500">
+        <span className="size-1.5 rounded-full bg-ambar-500" aria-hidden />
         Resumen
       </p>
       <dl className="mt-4 space-y-4">
         <div>
           <dt className="text-sm text-tinta-500">Mediana hoy</dt>
-          <dd className="font-mono text-2xl font-semibold tabular-nums text-tinta-900">
+          <dd className="font-heading text-2xl font-bold tabular-nums tracking-[-0.02em] text-tinta-900">
             {resumen.medianaHoy !== null ? formatARS(resumen.medianaHoy) : "—"}
           </dd>
         </div>
         <div>
           <dt className="text-sm text-tinta-500">Mínimo 90 días</dt>
-          <dd className="font-mono text-xl font-medium tabular-nums text-tinta-900">
+          <dd className="font-heading text-xl font-bold tabular-nums text-tinta-900">
             {resumen.minimo90d !== null ? formatARS(resumen.minimo90d) : "—"}
           </dd>
         </div>

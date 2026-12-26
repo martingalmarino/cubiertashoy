@@ -37,10 +37,10 @@ export function CheapestCard({
   return (
     <article
       id="mas-barato"
-      className="relative overflow-hidden rounded-xl border-2 border-ahorro-600 bg-superficie shadow-card"
+      className="relative overflow-hidden rounded-[24px] border-2 border-ahorro-600 bg-superficie shadow-card"
     >
-      <div className="bg-ahorro-600 px-4 py-1.5 text-center text-xs font-semibold tracking-wide text-white">
-        MÁS BARATO HOY
+      <div className="bg-ahorro-600 px-4 py-1.5 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-white">
+        Más barato hoy
       </div>
 
       <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
@@ -61,7 +61,7 @@ export function CheapestCard({
         </div>
 
         <div className="lg:text-right">
-          <p className="font-mono text-4xl font-bold leading-none tracking-tight text-tinta-900 md:text-[44px]">
+          <p className="font-heading text-4xl font-extrabold leading-none tracking-[-0.03em] tabular-nums text-tinta-900 md:text-[44px]">
             <AnimatedPrice
               value={oferta.precioEfectivo}
               fromZero
@@ -123,7 +123,7 @@ export function CheapestCard({
           rel={outboundRel(oferta)}
           onClick={() => trackClickTienda(oferta)}
           whileTap={reduce ? undefined : { scale: 0.97 }}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accion-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-accion-700 focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2 sm:w-auto"
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accion-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-accion-700 focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2 sm:w-auto"
         >
           Ir a {oferta.tiendaNombre}
           <ArrowUpRight className="size-4" aria-hidden />

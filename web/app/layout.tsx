@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Manrope } from "next/font/google";
 import Script from "next/script";
 import { Analytics } from "@/components/Analytics";
 import { Header } from "@/components/Header";
@@ -19,6 +19,13 @@ const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const manrope = Manrope({
+  variable: "--font-heading",
+  subsets: ["latin"],
+  weight: ["700", "800"],
   display: "swap",
 });
 
@@ -108,7 +115,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es-AR"
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full`}
+      className={`${inter.variable} ${manrope.variable} ${jetbrainsMono.variable} h-full`}
     >
       <body className="flex min-h-full flex-col overflow-x-clip bg-fondo font-sans text-tinta-900">
         <JsonLd data={orgLd} />

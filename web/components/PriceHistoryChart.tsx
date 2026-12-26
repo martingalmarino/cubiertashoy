@@ -110,15 +110,27 @@ export function PriceHistoryChart({
   const puntosDisponibles = historial.length;
   const hoy = historial[historial.length - 1];
 
+  const stats = useMemo(() => {
+    if (data.length === 0) {
+      return { mediana: null as number | null, min: null as number | null, max: null as number | null };
+    }
+    const ultimo = data[data.length - 1]!;
+    return {
+      mediana: ultimo.mediana,
+      min: Math.min(...data.map((d) => d.min)),
+      max: Math.max(...data.map((d) => d.max)),
+    };
+  }, [data]);
+
   if (puntosDisponibles > 0 && puntosDisponibles < 5) {
     return (
       <section
         aria-labelledby="historial-heading"
-        className="rounded-xl border border-borde bg-superficie p-4 shadow-card sm:p-5"
+        className="rounded-[24px] border border-borde bg-superficie p-4 shadow-card sm:p-6"
       >
         <h2
           id="historial-heading"
-          className="text-xl font-semibold tracking-[-0.02em] text-tinta-900"
+          className="font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900"
         >
           Historial de precios
         </h2>
@@ -127,7 +139,7 @@ export function PriceHistoryChart({
             Estamos juntando historial: volvé en unos días.
           </p>
           {hoy ? (
-            <p className="mt-3 font-mono text-lg font-semibold tabular-nums text-tinta-900">
+            <p className="mt-3 font-heading text-lg font-bold tabular-nums text-tinta-900">
               Hoy {formatARS(hoy.mediana)}
             </p>
           ) : null}
@@ -139,12 +151,12 @@ export function PriceHistoryChart({
   return (
     <section
       aria-labelledby="historial-heading"
-      className="rounded-xl border border-borde bg-superficie p-4 shadow-card sm:p-5"
+      className="rounded-[24px] border border-borde bg-superficie p-4 shadow-card sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2
           id="historial-heading"
-          className="text-xl font-semibold tracking-[-0.02em] text-tinta-900"
+          className="font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900"
         >
           Historial de precios
         </h2>
@@ -172,15 +184,15 @@ export function PriceHistoryChart({
         </div>
       </div>
 
-      <div className="rounded-lg bg-fondo/60 p-1 sm:p-2">
+      <div className="rounded-xl bg-fondo/60 p-1 sm:p-3">
         {!ready ? (
-          <Skeleton className="h-56 w-full rounded-md skeleton-shimmer md:h-72" />
+          <Skeleton className="h-72 w-full rounded-md skeleton-shimmer md:h-96" />
         ) : data.length === 0 ? (
-          <p className="flex h-56 items-center justify-center text-sm text-tinta-500 md:h-72">
+          <p className="flex h-72 items-center justify-center text-sm text-tinta-500 md:h-96">
             Sin historial para esta medida todavía.
           </p>
         ) : (
-          <div className="h-56 w-full md:h-72">
+          <div className="h-72 w-full md:h-96">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
                 data={data}
@@ -193,7 +205,7 @@ export function PriceHistoryChart({
                   </linearGradient>
                 </defs>
                 <CartesianGrid
-                  stroke="#E5E7EB"
+                  stroke="#E3E7EC"
                   strokeDasharray="3 3"
                   vertical={false}
                 />
@@ -201,7 +213,7 @@ export function PriceHistoryChart({
                   dataKey="label"
                   tick={{ fill: "#98A2B3", fontSize: 12 }}
                   tickLine={false}
-                  axisLine={{ stroke: "#E5E7EB" }}
+                  axisLine={{ stroke: "#E3E7EC" }}
                   minTickGap={28}
                   interval="preserveStartEnd"
                 />
@@ -212,7 +224,7 @@ export function PriceHistoryChart({
                     (dataMax: number) =>
                       Math.ceil((dataMax * 1.05) / 1000) * 1000,
                   ]}
-                  tickCount={4}
+                  tickCount={5}
                   tick={{
                     fill: "#667085",
                     fontSize: 12,
@@ -229,11 +241,11 @@ export function PriceHistoryChart({
                     if (!active || !payload?.length) return null;
                     const row = payload[0]?.payload as ChartRow;
                     return (
-                      <div className="rounded-lg border border-borde bg-superficie px-3 py-2 text-xs shadow-card-hover">
+                      <div className="rounded-xl border border-borde bg-superficie px-3 py-2 text-xs shadow-card-hover">
                         <p className="mb-1 font-medium text-tinta-500">
                           {row.fecha}
                         </p>
-                        <p className="font-mono text-sm font-bold tabular-nums text-tinta-900">
+                        <p className="font-heading text-sm font-bold tabular-nums text-tinta-900">
                           {formatARS(row.mediana)}
                         </p>
                         <p className="font-mono tabular-nums text-tinta-400">
@@ -297,6 +309,33 @@ export function PriceHistoryChart({
           </div>
         )}
       </div>
+
+      <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-borde pt-4">
+        <div>
+          <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+            Mediana
+          </dt>
+          <dd className="mt-1 font-heading text-base font-bold tabular-nums text-tinta-900 sm:text-lg">
+            {stats.mediana != null ? formatARS(stats.mediana) : "—"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+            Mínimo
+          </dt>
+          <dd className="mt-1 font-heading text-base font-bold tabular-nums text-ahorro-600 sm:text-lg">
+            {stats.min != null ? formatARS(stats.min) : "—"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+            Máximo
+          </dt>
+          <dd className="mt-1 font-heading text-base font-bold tabular-nums text-tinta-900 sm:text-lg">
+            {stats.max != null ? formatARS(stats.max) : "—"}
+          </dd>
+        </div>
+      </dl>
 
       <p className="mt-3 text-sm text-tinta-500">{resumenTextual}</p>
     </section>
