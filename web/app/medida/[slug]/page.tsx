@@ -35,6 +35,10 @@ import { fechaActualizacionCopy } from "@/lib/fecha-copy";
 import { formatARS } from "@/lib/format";
 import { getMedidaFaqItems } from "@/lib/faq-medida";
 import {
+  isMedidaIndexable,
+  robotsIfNotIndexable,
+} from "@/lib/indexability";
+import {
   faqPageJsonLd,
   resolveSeoCopy,
   type SeoCopyVars,
@@ -121,13 +125,13 @@ export async function generateMetadata({
       ? `Neumáticos ${medida.label}: desde ${desdeLabel} por unidad en ${resumen.tiendasCount} tiendas. También buscadas como cubiertas ${medida.label}.`
       : `Compará precios de neumáticos ${medida.label} en Argentina. También buscadas como cubiertas ${medida.label}.`);
 
-  const empty = ofertas.length === 0;
+  const indexable = isMedidaIndexable(ofertas.length);
 
   return {
     title: { absolute: title },
     description,
     alternates: { canonical: `/medida/${medida.slug}` },
-    robots: empty ? { index: false, follow: true } : undefined,
+    robots: robotsIfNotIndexable(indexable),
     openGraph: {
       title,
       description,

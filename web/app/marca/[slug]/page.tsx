@@ -13,9 +13,12 @@ import {
   getMarcaCatalog,
   getOfertasByMarca,
   isExampleData,
-  MIN_INDEXABLE_OFFERS,
 } from "@/lib/data";
 import { marcaCopyVars } from "@/lib/content-stats";
+import {
+  isMarcaIndexable,
+  robotsIfNotIndexable,
+} from "@/lib/indexability";
 import {
   displayMarcaNombre,
   displayModeloNombre,
@@ -46,7 +49,7 @@ export async function generateMetadata({
     };
   }
 
-  const thin = marca.ofertasCount < MIN_INDEXABLE_OFFERS;
+  const indexable = isMarcaIndexable(marca.ofertasCount);
   const nombre = displayMarcaNombre(slug, marca.nombre);
   const raw = getMarcaCopy(slug);
   const stats = await marcaCopyVars(slug);
@@ -65,7 +68,7 @@ export async function generateMetadata({
     title: { absolute: title },
     description,
     alternates: { canonical: `/marca/${slug}` },
-    robots: thin ? { index: false, follow: true } : undefined,
+    robots: robotsIfNotIndexable(indexable),
     openGraph: { title, description, locale: "es_AR", type: "website" },
   };
 }
@@ -80,7 +83,7 @@ export default async function MarcaPage({ params }: PageProps) {
   const ofertas = await getOfertasByMarca(slug);
   const top = ofertas.slice(0, 6);
   const ejemplo = isExampleData(ofertas);
-  const thin = marca.ofertasCount < MIN_INDEXABLE_OFFERS;
+  const thin = !isMarcaIndexable(marca.ofertasCount);
   const base = getSiteUrl();
   const pageUrl = `${base}/marca/${slug}`;
   const marcasHub = `${base}/marca`;
