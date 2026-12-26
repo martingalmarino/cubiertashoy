@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
@@ -82,7 +82,8 @@ function SegmentSelect({
         mobileCard &&
           "flex h-16 flex-col justify-center rounded-xl bg-fondo px-3 py-1.5",
         !mobileCard && !compact && "min-w-0 flex-1",
-        compact && "min-w-0"
+        // Compacto en header ~md: evitar width 0 (select inutilizable).
+        compact && "min-w-[2.75rem]"
       )}
     >
       <label
@@ -119,7 +120,7 @@ function SegmentSelect({
             "min-w-0 flex-1 appearance-none bg-transparent font-mono font-semibold tabular-nums",
             "focus-visible:outline-none disabled:cursor-not-allowed",
             prefix && "ml-1",
-            compact ? "min-h-8 text-sm" : "text-xl leading-none md:text-2xl",
+            compact ? "min-h-8 min-w-[2.5rem] text-sm" : "text-xl leading-none md:text-2xl",
             mobileCard && "text-xl",
             // Vacío/disabled: tinta-500 (≥4.5:1 sobre blanco). Sin opacity baja.
             empty || disabled ? "text-tinta-500" : "text-tinta-900"
@@ -183,6 +184,9 @@ export function MedidaSearch({
         }
       : { ...DEFAULT_MEDIDA_SEARCH }
   );
+  // Ref espejo: evita closures stale si el usuario cambia varios selects rápido.
+  // Se actualiza solo en handlers (no durante render).
+  const stateRef = useRef(state);
   const { ancho, perfil, rodado } = state;
   const [mode, setMode] = useState<"medida" | "auto">("medida");
   const [pulse, setPulse] = useState(false);
@@ -227,7 +231,15 @@ export function MedidaSearch({
   }
 
   function onFieldChange(field: MedidaSearchField, value: string) {
-    const next = applyMedidaFieldChange(state, field, value, medidas);
+    // Aplicar sobre el ref (no el state del render) para que cambios
+    // rápidos en varios selects no se pisen entre sí.
+    const next = applyMedidaFieldChange(
+      stateRef.current,
+      field,
+      value,
+      medidas
+    );
+    stateRef.current = next;
     setState(next);
 
     const slug = resolveMedidaSlug(next, medidas);
@@ -235,9 +247,7 @@ export function MedidaSearch({
       setHint(null);
       setPulse(true);
       window.setTimeout(() => setPulse(false), 400);
-      if (variant === "compact") {
-        goToMedida(slug);
-      }
+      // Compacto y hero: NUNCA navegar en onChange. Solo submit / Enter.
       return;
     }
 
@@ -267,22 +277,28 @@ export function MedidaSearch({
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (slugCompleto) {
+    const current = stateRef.current;
+    const slug = resolveMedidaSlug(current, medidas);
+    if (slug) {
       setHint(null);
-      goToMedida(slugCompleto);
+      goToMedida(slug);
       return;
     }
 
-    if (!fieldsComplete) {
+    if (!isMedidaStateComplete(current)) {
       setHint({ kind: "incomplete" });
       const missing =
-        ancho === "" ? "ancho" : perfil === "" ? "perfil" : "rodado";
+        current.ancho === ""
+          ? "ancho"
+          : current.perfil === ""
+            ? "perfil"
+            : "rodado";
       focusVisibleSelect(`${missing}-${variant}`);
       return;
     }
 
     // Tres campos llenos pero la combo no existe: avisar, no navegar.
-    showNotInCatalog(state);
+    showNotInCatalog(current);
   }
 
   const statusHint =
