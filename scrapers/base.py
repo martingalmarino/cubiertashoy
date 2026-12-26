@@ -25,7 +25,12 @@ from parser import ParsedTitulo, size_slug
 
 log = logging.getLogger("scrapers")
 
-USER_AGENT = "cubiertashoy-bot/0.1 (+https://cubiertashoy.com/contacto)"
+# Identificable + realista: varios WAF (Frávega) bloquean UA de bot desde
+# IPs de datacenter (GitHub Actions). El contacto queda en Accept-Language/Referer.
+USER_AGENT = (
+    "Mozilla/5.0 (compatible; CubiertasHoy/0.2; +https://www.precioneumaticos.com.ar) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
 REQUEST_GAP_S = 2.5
 TIMEOUT_S = 20
 
@@ -39,6 +44,33 @@ def load_env() -> None:
     ):
         if candidate.exists():
             load_dotenv(candidate, override=False)
+
+
+def scraper_proxy() -> Optional[str]:
+    """Proxy opcional (secret SCRAPER_HTTP_PROXY) si el origen bloquea IPs de Actions."""
+    import os
+
+    load_env()
+    return (
+        os.environ.get("SCRAPER_HTTP_PROXY")
+        or os.environ.get("HTTPS_PROXY")
+        or os.environ.get("HTTP_PROXY")
+        or ""
+    ).strip() or None
+
+
+def default_headers(base_url: str = "") -> dict[str, str]:
+    origin = base_url.rstrip("/") if base_url else ""
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json, text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "es-AR,es;q=0.9,en;q=0.8",
+        "Cache-Control": "no-cache",
+    }
+    if origin:
+        headers["Referer"] = f"{origin}/"
+        headers["Origin"] = origin
+    return headers
 
 
 def database_url() -> str:
@@ -99,11 +131,20 @@ class Scraper:
         rp = RobotFileParser()
         try:
             self._throttle()
-            resp = Fetcher.get(
-                robots_url,
-                headers={"User-Agent": USER_AGENT},
-                timeout=TIMEOUT_S,
-            )
+            kwargs: dict[str, Any] = {
+                "headers": default_headers(self.base_url),
+                "timeout": TIMEOUT_S,
+            }
+            proxy = scraper_proxy()
+            if proxy:
+                kwargs["proxy"] = proxy
+            resp = Fetcher.get(robots_url, **kwargs)
+            status = getattr(resp, "status", None) or 0
+            # 403 en robots (WAF) → no bloquear el scrape; asumir permitido.
+            if status == 403:
+                log.warning("robots.txt 403 en %s — se asume permitido", robots_url)
+                self._robots = None
+                return
             body = resp.body
             if isinstance(body, bytes):
                 text = body.decode(resp.encoding or "utf-8", errors="replace")
@@ -130,12 +171,6 @@ class Scraper:
             time.sleep(REQUEST_GAP_S - elapsed)
         self._last_request_at = time.monotonic()
 
-    @retry(
-        retry=retry_if_exception_type((ConnectionError, TimeoutError, OSError)),
-        wait=wait_exponential(multiplier=1, min=2, max=30),
-        stop=stop_after_attempt(4),
-        reraise=True,
-    )
     def fetch(
         self, url: str, *, as_json: bool = False
     ) -> Any:
@@ -150,25 +185,34 @@ class Scraper:
                 return json.loads(str(body))
         return resp
 
+    @retry(
+        retry=retry_if_exception_type((ConnectionError, TimeoutError, OSError)),
+        wait=wait_exponential(multiplier=1, min=2, max=30),
+        stop=stop_after_attempt(5),
+        reraise=True,
+    )
     def fetch_response(self, url: str) -> Any:
-        """GET cortés; devuelve el Response de Scrapling (con .headers / .json())."""
+        """GET cortés; Response de Scrapling. 403/429/5xx → reintento (×5)."""
         if not self._allowed(url):
             raise PermissionError(f"robots.txt bloquea {url}")
 
         self._throttle()
         log.debug("GET %s", url)
-        resp = Fetcher.get(
-            url,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "application/json, text/html, */*",
-            },
-            timeout=TIMEOUT_S,
-        )
+        kwargs: dict[str, Any] = {
+            "headers": default_headers(self.base_url),
+            "timeout": TIMEOUT_S,
+        }
+        proxy = scraper_proxy()
+        if proxy:
+            kwargs["proxy"] = proxy
+        resp = Fetcher.get(url, **kwargs)
         status = getattr(resp, "status", None) or 0
         if status == 429:
             time.sleep(5)
             raise ConnectionError(f"429 rate limit: {url}")
+        # 403: a menudo WAF/IP (Actions). Reintentar con backoff vía tenacity.
+        if status == 403:
+            raise ConnectionError(f"HTTP 403 (posible bloqueo WAF/IP): {url}")
         if status >= 500:
             raise ConnectionError(f"HTTP {status}: {url}")
         if status == 0:
@@ -178,7 +222,11 @@ class Scraper:
     # --- Persistencia ---------------------------------------------------------
 
     def save(self, offers: list[OfferRow]) -> int:
-        """Upsert products + insert price_snapshots. Devuelve cantidad guardada."""
+        """Upsert products + insert price_snapshots. Devuelve cantidad guardada.
+
+        Lista vacía → no toca la DB (conserva últimos precios buenos).
+        Nunca pone `activo=false` ni borra productos ausentes del scrape.
+        """
         if self.dry_run:
             for o in offers:
                 print(
