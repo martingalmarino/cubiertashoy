@@ -293,14 +293,14 @@ Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el pr
 **H1:** Cubiertas para Renault Logan: medida 185/70 R14
 
 ### Lead
-El Renault Logan usa habitualmente cubiertas 185/70 R14, igual que el Sandero en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos 185/70 R14 arrancan en {precio_min} por unidad. Mirá todas las ofertas en [185/70 R14](/medida/185-70-r14).
+El Renault Logan usa habitualmente cubiertas 185/70 R14 en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos 185/70 R14 arrancan en {precio_min} por unidad. Mirá todas las ofertas en [185/70 R14](/medida/185-70-r14).
 
 ### FAQs
 **¿Qué cubiertas usa el Renault Logan?**  
 El Logan usa habitualmente 185/70 R14, según nuestro catálogo. Confirmalo en el flanco de la cubierta antes de comprar.
 
 **¿El Logan y el Sandero llevan la misma medida?**  
-En nuestro catálogo, los dos figuran con 185/70 R14. Algunas generaciones o versiones pueden haber cambiado, así que revisá el flanco de tu cubierta.
+No. En nuestro catálogo el Logan figura con 185/70 R14 y el Sandero (desde 2015) con 185/65 R15; el Stepway usa 205/55 R16. Revisá el flanco de tu cubierta.
 
 **¿Los precios son por cubierta?**  
 Sí, todos los precios son por unidad. Si una tienda vende un kit de 2 o 4, dividimos el precio para comparar.
@@ -309,24 +309,24 @@ Sí, todos los precios son por unidad. Si una tienda vende un kit de 2 o 4, divi
 
 ## `/auto/renault-sandero` — Renault Sandero
 
-**Title:** Cubiertas para Sandero: medida 185/70 R14 y precios desde {precio_min} | Precio Neumáticos
+**Title:** Cubiertas para Sandero: medida 185/65 R15 y precios desde {precio_min} | Precio Neumáticos
 
-**Meta:** El Renault Sandero usa habitualmente cubiertas 185/70 R14. Mirá las más baratas hoy desde {precio_min} por unidad y compará tiendas. Confirmá la medida en el flanco.
+**Meta:** El Sandero (desde 2015) usa cubiertas 185/65 R15; el Stepway, 205/55 R16. Precios desde {precio_min} por unidad. Confirmá la medida en el flanco.
 
-**H1:** Cubiertas para Renault Sandero: medida 185/70 R14
+**H1:** Cubiertas para Renault Sandero: medida 185/65 R15
 
 ### Lead
-El Renault Sandero usa habitualmente cubiertas 185/70 R14 en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos 185/70 R14 arrancan en {precio_min} por unidad. Algunas versiones usan 185/65 R15. Mirá todas las ofertas en [185/70 R14](/medida/185-70-r14).
+El Renault Sandero (desde 2015) usa habitualmente cubiertas 185/65 R15 en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos de la medida seleccionada arrancan en {precio_min} por unidad. El Stepway usa 205/55 R16. Mirá todas las ofertas en [185/65 R15](/medida/185-65-r15) o en [205/55 R16](/medida/205-55-r16) si es Stepway.
 
 ### FAQs
 **¿Qué cubiertas lleva el Renault Sandero?**  
-El Sandero usa habitualmente 185/70 R14, según nuestro catálogo. Si el flanco de tu cubierta dice otra medida, por ejemplo 185/65 R15, seguí la de tu auto.
+El Sandero (desde 2015) usa habitualmente 185/65 R15, según nuestro catálogo. El Stepway usa 205/55 R16. Si el flanco de tu cubierta dice otra medida, seguí la de tu auto.
 
 **¿El Sandero Stepway lleva otra medida?**  
-Puede llevar otra, porque el Stepway tiene otra altura y configuración. El nombre de la versión no alcanza: leé el flanco de la cubierta o consultá el manual.
+Sí. Según nuestro catálogo, el Stepway usa 205/55 R16 y el Sandero, 185/65 R15. Cambian el ancho, el perfil y el diámetro de llanta, así que no se intercambian sin cambiar la llanta.
 
 **¿Cuánto salen las cubiertas para Sandero?**  
-Al {fecha_actualizacion}, las cubiertas 185/70 R14 arrancan en {precio_min} por unidad. En la página de esa medida podés comparar marcas, tiendas y cuotas.
+Al {fecha_actualizacion}, las de la medida seleccionada arrancan en {precio_min} por unidad. En la página de esa medida podés comparar marcas, tiendas y cuotas.
 
 **¿Los precios son por cubierta o por el juego?**  
 Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.
