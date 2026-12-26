@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { listGuias } from "@/content/guias";
+import { getAutoCopy } from "@/content/autos";
 import {
   getIndexableMarcaSlugs,
   getIndexableMedidaMarcaPairs,
@@ -11,7 +12,7 @@ import {
   getOfertasConCuotas,
   getVehicles,
 } from "@/lib/data";
-import { isCuotasIndexable } from "@/lib/indexability";
+import { isAutoIndexable, isCuotasIndexable } from "@/lib/indexability";
 import { getSiteUrl } from "@/lib/site";
 
 /** Google recomienda ≤50k; partimos antes para margen. */
@@ -23,7 +24,9 @@ export const SITEMAP_CHUNK_SIZE = 4500;
  */
 export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl();
-  const vehicles = getVehicles();
+  const vehicles = getVehicles().filter((v) =>
+    isAutoIndexable(getAutoCopy(v.slug) != null)
+  );
   const [
     medidaSlugs,
     marcaSlugs,

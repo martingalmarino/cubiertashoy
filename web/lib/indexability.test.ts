@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  isAutoIndexable,
   isCuotasIndexable,
   isMarcaIndexable,
   isMedidaIndexable,
@@ -36,6 +37,15 @@ describe("indexability", () => {
       follow: true,
     });
     assert.equal(robotsIfNotIndexable(true), undefined);
+  });
+
+  it("auto: indexable solo con copy editorial", () => {
+    assert.equal(isAutoIndexable(false), false);
+    assert.equal(isAutoIndexable(true), true);
+    assert.deepEqual(robotsIfNotIndexable(isAutoIndexable(false)), {
+      index: false,
+      follow: true,
+    });
   });
 
   it("sitemap y página usan el mismo umbral (noindex ⇒ fuera)", () => {
