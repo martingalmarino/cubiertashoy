@@ -10,19 +10,22 @@ import { getCuotasCopy } from "@/content/cuotas";
 import {
   getMedidas,
   isExampleData,
-  MIN_INDEXABLE_OFFERS,
 } from "@/lib/data";
 import {
   getCuotasPorMedida,
   getCuotasResumen,
 } from "@/lib/content-stats";
 import { formatARS } from "@/lib/format";
+import {
+  isCuotasIndexable,
+  robotsIfNotIndexable,
+} from "@/lib/indexability";
 import { faqPageJsonLd, resolveSeoCopy } from "@/lib/seo-copy";
 import { getSiteUrl } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
   const resumen = await getCuotasResumen();
-  const thin = resumen.nOfertas < MIN_INDEXABLE_OFFERS;
+  const indexable = isCuotasIndexable(resumen.nOfertas);
   const raw = getCuotasCopy();
   const copy = resolveSeoCopy(raw, {
     n_ofertas_cuotas: String(resumen.nOfertas),
@@ -33,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { absolute: copy.title },
     description: copy.metaDescription,
     alternates: { canonical: "/cuotas" },
-    robots: thin ? { index: false, follow: true } : undefined,
+    robots: robotsIfNotIndexable(indexable),
     openGraph: {
       title: copy.title,
       description: copy.metaDescription,

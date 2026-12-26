@@ -14,8 +14,11 @@ import {
   getMedida,
   getOfertasByMedidaAndMarca,
   isExampleData,
-  MIN_INDEXABLE_OFFERS,
 } from "@/lib/data";
+import {
+  isMedidaMarcaIndexable,
+  robotsIfNotIndexable,
+} from "@/lib/indexability";
 import { displayMarcaNombre } from "@/lib/marca-nombre";
 import { formatARS } from "@/lib/format";
 import { offersForAggregate } from "@/lib/oferta-tire";
@@ -38,7 +41,7 @@ export async function generateMetadata({
 
   const ofertas = await getOfertasByMedidaAndMarca(slug, marca);
   const agg = offersForAggregate(ofertas);
-  const thin = agg.length < MIN_INDEXABLE_OFFERS;
+  const indexable = isMedidaMarcaIndexable(agg.length);
   const nombre = displayMarcaNombre(marca, ofertas[0]?.marca);
   const desde = agg[0]?.precioEfectivo;
   const title =
@@ -51,7 +54,7 @@ export async function generateMetadata({
     title: { absolute: title },
     description,
     alternates: { canonical: `/medida/${slug}/${marca}` },
-    robots: thin ? { index: false, follow: true } : undefined,
+    robots: robotsIfNotIndexable(indexable),
     openGraph: { title, description, locale: "es_AR", type: "website" },
   };
 }
@@ -64,7 +67,7 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
   const ofertas = await getOfertasByMedidaAndMarca(slug, marca);
   const agg = offersForAggregate(ofertas);
   const nombre = displayMarcaNombre(marca, ofertas[0]?.marca);
-  const thin = agg.length < MIN_INDEXABLE_OFFERS;
+  const thin = !isMedidaMarcaIndexable(agg.length);
   const ejemplo = isExampleData(ofertas);
   const desde = agg[0]?.precioEfectivo ?? null;
   const hasta =
@@ -131,8 +134,8 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
           </h1>
           <p className="text-tinta-500">
             Cubiertas {nombre} en {medida.label}.{" "}
-            <span className="font-mono tabular-nums">{ofertas.length}</span>{" "}
-            {ofertas.length === 1 ? "oferta" : "ofertas"}
+            <span className="font-mono tabular-nums">{agg.length}</span>{" "}
+            {agg.length === 1 ? "oferta" : "ofertas"}
             {desde != null ? (
               <>
                 {" "}
@@ -175,7 +178,7 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
 
         {thin ? (
           <p className="mt-6 rounded-xl border border-borde bg-fondo px-4 py-4 text-sm text-tinta-500">
-            {ofertas.length === 0
+            {agg.length === 0
               ? `No hay ofertas recientes de ${nombre} en ${medida.label}.`
               : `Hay pocas ofertas de ${nombre} en esta medida. Mostramos lo disponible.`}
           </p>

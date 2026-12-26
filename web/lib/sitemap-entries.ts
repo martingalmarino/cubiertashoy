@@ -10,13 +10,17 @@ import {
   getLastSnapshotByMedida,
   getOfertasConCuotas,
   getVehicles,
-  MIN_INDEXABLE_OFFERS,
 } from "@/lib/data";
+import { isCuotasIndexable } from "@/lib/indexability";
 import { getSiteUrl } from "@/lib/site";
 
 /** Google recomienda ≤50k; partimos antes para margen. */
 export const SITEMAP_CHUNK_SIZE = 4500;
 
+/**
+ * Entradas del sitemap. Las reglas viven en `lib/indexability.ts` y las usan
+ * también las páginas (robots): si es noindex, no entra acá.
+ */
 export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl();
   const vehicles = getVehicles();
@@ -95,13 +99,14 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.85,
     })),
-    // Solo marcas con ≥ MIN_INDEXABLE_OFFERS (sin ofertas → no hay página 200 indexable).
+    // Solo marcas indexables (isMarcaIndexable).
     ...marcaSlugs.map((slug) => ({
       url: `${base}/marca/${slug}`,
       lastModified: lastForMarca(slug),
       changeFrequency: "daily" as const,
       priority: 0.8,
     })),
+    // Pares medida+marca con conteo deduplicado (isMedidaMarcaIndexable).
     ...medidaMarca.map(({ slug, marca }) => ({
       url: `${base}/medida/${slug}/${marca}`,
       lastModified: lastForMedida(slug),
@@ -116,7 +121,7 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  if (cuotas.length >= MIN_INDEXABLE_OFFERS) {
+  if (isCuotasIndexable(cuotas.length)) {
     entries.push({
       url: `${base}/cuotas`,
       lastModified: fallback,

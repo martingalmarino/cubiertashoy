@@ -11,10 +11,13 @@ import {
 import {
   getIndexableRodados,
   getMedidasPorRodado,
-  MIN_INDEXABLE_OFFERS,
   RODADOS,
 } from "@/lib/data";
 import { formatARS } from "@/lib/format";
+import {
+  isRodadoIndexable,
+  robotsIfNotIndexable,
+} from "@/lib/indexability";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
 
 type PageProps = {
@@ -40,7 +43,7 @@ export async function generateMetadata({
   }
   const medidas = await getMedidasPorRodado(rodado);
   const total = medidas.reduce((a, m) => a + m.ofertasCount, 0);
-  const thin = total < MIN_INDEXABLE_OFFERS;
+  const indexable = isRodadoIndexable(total);
   const seo = getRodadoSeoCopy(rodado);
   const title =
     seo?.title ??
@@ -53,7 +56,10 @@ export async function generateMetadata({
     title: { absolute: title },
     description,
     alternates: { canonical: `/rodado/${rodado}` },
-    robots: thin ? { index: false, follow: true } : { index: true, follow: true },
+    robots: robotsIfNotIndexable(indexable) ?? {
+      index: true,
+      follow: true,
+    },
     openGraph: { title, description, locale: "es_AR", type: "website" },
   };
 }
@@ -67,7 +73,7 @@ export default async function RodadoPage({ params }: PageProps) {
     (m) => m.ofertasCount > 0
   );
   const total = medidas.reduce((a, m) => a + m.ofertasCount, 0);
-  const thin = total < MIN_INDEXABLE_OFFERS;
+  const thin = !isRodadoIndexable(total);
   const base = getSiteUrl();
   const pageUrl = `${base}/rodado/${rodado}`;
   const seo = getRodadoSeoCopy(rodado);

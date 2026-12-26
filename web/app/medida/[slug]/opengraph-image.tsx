@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getMedida, getOfertas } from "@/lib/data";
 import { formatARS } from "@/lib/format";
+import { offersForAggregate } from "@/lib/oferta-tire";
 
 export const alt = "Precio de cubiertas por medida";
 export const size = { width: 1200, height: 630 };
@@ -15,7 +16,7 @@ export default async function MedidaOpenGraphImage({ params }: Props) {
   const medida = getMedida(slug);
   const label = medida?.label ?? slug;
   const ofertas = await getOfertas(slug);
-  const desde = ofertas[0]?.precioEfectivo;
+  const desde = offersForAggregate(ofertas)[0]?.precioEfectivo;
 
   return new ImageResponse(
     (

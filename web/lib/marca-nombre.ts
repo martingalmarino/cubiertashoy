@@ -13,6 +13,7 @@ export function marcaToSlug(marca: string): string {
  * Clave = slug de marcaToSlug().
  */
 const MARCA_DISPLAY: Record<string, string> = {
+  austone: "Austone",
   bfgoodrich: "BFGoodrich",
   bridgestone: "Bridgestone",
   continental: "Continental",
@@ -20,16 +21,19 @@ const MARCA_DISPLAY: Record<string, string> = {
   "double-coin": "Double Coin",
   doublestar: "DoubleStar",
   dunlop: "Dunlop",
+  durable: "Durable",
   eurorepar: "Eurorepar",
   falken: "Falken",
   fate: "Fate",
   firemax: "Firemax",
   firestone: "Firestone",
+  formula: "Formula",
   giti: "Giti",
   goodyear: "Goodyear",
   "gt-radial": "GT Radial",
   haida: "Haida",
   hankook: "Hankook",
+  ilink: "iLink",
   itaro: "Itaro",
   kelly: "Kelly",
   kumho: "Kumho",
@@ -39,8 +43,8 @@ const MARCA_DISPLAY: Record<string, string> = {
   lionlord: "Lionlord",
   lykeen: "Lykeen",
   mastersteel: "Mastersteel",
-  maxisport: "Maxisport",
   maxtrek: "Maxtrek",
+  membat: "Membat",
   michelin: "Michelin",
   mikimoto: "Mikimoto",
   minell: "Minell",
@@ -51,6 +55,7 @@ const MARCA_DISPLAY: Record<string, string> = {
   oregon: "Oregon",
   ovation: "Ovation",
   pirelli: "Pirelli",
+  roadwing: "Roadwing",
   sailun: "Sailun",
   sentury: "Sentury",
   sonix: "Sonix",
@@ -66,7 +71,7 @@ const MARCA_DISPLAY: Record<string, string> = {
   yokohama: "Yokohama",
 };
 
-/** Title-case suave para marcas sin entrada en el mapa. */
+/** Title-case suave para marcas sin entrada en el mapa (XBRI → Xbri). */
 function titleCaseMarca(raw: string): string {
   return raw
     .trim()
@@ -92,6 +97,25 @@ export function displayMarcaNombre(
     return titleCaseMarca(raw);
   }
   return raw;
+}
+
+/**
+ * Marcas únicas para filtros UI: una entrada por slug canónico
+ * (evita "Xbri" duplicado cuando hay "XBRI" y "Xbri" en el set).
+ */
+export function uniqueMarcasForFilter(
+  marcas: Array<string | null | undefined>
+): { slug: string; label: string }[] {
+  const bySlug = new Map<string, string>();
+  for (const raw of marcas) {
+    if (!raw || !raw.trim()) continue;
+    const slug = marcaToSlug(raw);
+    if (!slug || bySlug.has(slug)) continue;
+    bySlug.set(slug, displayMarcaNombre(raw));
+  }
+  return [...bySlug.entries()]
+    .map(([slug, label]) => ({ slug, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, "es"));
 }
 
 /**

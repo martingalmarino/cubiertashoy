@@ -34,6 +34,10 @@ import {
 import { fechaActualizacionCopy } from "@/lib/fecha-copy";
 import { formatARS } from "@/lib/format";
 import { getMedidaFaqItems } from "@/lib/faq-medida";
+import {
+  isMedidaIndexable,
+  robotsIfNotIndexable,
+} from "@/lib/indexability";
 import { offersForAggregate } from "@/lib/oferta-tire";
 import {
   faqPageJsonLd,
@@ -94,7 +98,8 @@ export async function generateMetadata({
     getOfertas(slug),
     fechaCopyParaMedida(slug),
   ]);
-  const desde = ofertas[0]?.precioEfectivo;
+  const agg = offersForAggregate(ofertas);
+  const desde = agg[0]?.precioEfectivo;
   const desdeLabel = desde != null ? formatARS(desde) : null;
   const rawCopy = getMedidaCopy(slug);
   const resolvedCopy = rawCopy
@@ -122,13 +127,13 @@ export async function generateMetadata({
       ? `Neumáticos ${medida.label}: desde ${desdeLabel} por unidad en ${resumen.tiendasCount} tiendas. También buscadas como cubiertas ${medida.label}.`
       : `Compará precios de neumáticos ${medida.label} en Argentina. También buscadas como cubiertas ${medida.label}.`);
 
-  const empty = ofertas.length === 0;
+  const indexable = isMedidaIndexable(agg.length);
 
   return {
     title: { absolute: title },
     description,
     alternates: { canonical: `/medida/${medida.slug}` },
-    robots: empty ? { index: false, follow: true } : undefined,
+    robots: robotsIfNotIndexable(indexable),
     openGraph: {
       title,
       description,

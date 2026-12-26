@@ -1,7 +1,12 @@
 """Normalización central de marcas de cubiertas (alias + lista conocida).
 
-Si el brand de la tienda no es una marca conocida, se intenta deducir del
-título. Nunca se inventa una marca nueva: sin match → None (descartar).
+Prioridad de resolución:
+  1) brand de la tienda, si es conocida o tiene alias;
+  2) marca del título, solo si (1) falta o no se reconoce;
+  3) si el título nombra varias, la comercial (primera en el texto),
+     no el fabricante ni la línea.
+
+Sin match → None (descartar oferta). Nunca inventa marcas nuevas.
 """
 
 from __future__ import annotations
@@ -13,8 +18,9 @@ from typing import Optional
 
 log = logging.getLogger("scrapers.marcas")
 
-# Nombres canónicos (grafía comercial). Ordenados por longitud desc al armar el RE.
+# Nombres canónicos (grafía comercial).
 KNOWN_BRANDS: tuple[str, ...] = (
+    "Austone",
     "BFGoodrich",
     "Bridgestone",
     "Continental",
@@ -22,16 +28,19 @@ KNOWN_BRANDS: tuple[str, ...] = (
     "Double Coin",
     "DoubleStar",
     "Dunlop",
+    "Durable",
     "Eurorepar",
     "Falken",
     "Fate",
     "Firemax",
     "Firestone",
+    "Formula",
     "Giti",
     "Goodyear",
     "GT Radial",
     "Haida",
     "Hankook",
+    "iLink",
     "Itaro",
     "Kelly",
     "Kumho",
@@ -41,8 +50,8 @@ KNOWN_BRANDS: tuple[str, ...] = (
     "Lionlord",
     "Lykeen",
     "Mastersteel",
-    "Maxisport",
     "Maxtrek",
+    "Membat",
     "Michelin",
     "Mikimoto",
     "Minell",
@@ -53,6 +62,7 @@ KNOWN_BRANDS: tuple[str, ...] = (
     "Oregon",
     "Ovation",
     "Pirelli",
+    "Roadwing",
     "Sailun",
     "Sentury",
     "Sonix",
@@ -64,12 +74,13 @@ KNOWN_BRANDS: tuple[str, ...] = (
     "Warrior",
     "West Lake",
     "Windforce",
-    "XBRI",
+    "Xbri",
     "Yokohama",
 )
 
-# Alias (slug) → nombre canónico. Incluye errores de VTEX / vendors.
+# Alias (slug) → nombre canónico. Incluye errores de VTEX / vendors y líneas.
 BRAND_ALIASES: dict[str, str] = {
+    # Frávega / VTEX mal cargados
     "carrier": "Warrior",
     "laufer": "Laufenn",
     "rango": "Fate",
@@ -81,6 +92,16 @@ BRAND_ALIASES: dict[str, str] = {
     "saracho": "BFGoodrich",
     "westlake": "West Lake",
     "west-lake": "West Lake",
+    # Líneas comerciales → marca
+    "maxisport": "Fate",
+    "tango": "Fate",
+    # Calzetta / títulos abreviados
+    "membat": "Membat",
+    "conti": "Continental",
+    "ilink": "iLink",
+    "i-link": "iLink",
+    "goodrich": "BFGoodrich",
+    # Grafías alternativas
     "gt": "GT Radial",
     "gtradial": "GT Radial",
     "gt-radial": "GT Radial",
@@ -91,12 +112,13 @@ BRAND_ALIASES: dict[str, str] = {
     "doublecoin": "Double Coin",
     "doublestar": "DoubleStar",
     "double-star": "DoubleStar",
-    "xbri": "XBRI",
+    "xbri": "Xbri",
     "giti": "Giti",
     "wanli": "Wanli",
     "lion-lord": "Lionlord",
     "master-steel": "Mastersteel",
     "mastersteel": "Mastersteel",
+    "road-wing": "Roadwing",
 }
 
 
@@ -109,7 +131,6 @@ def marca_to_slug(marca: str) -> str:
 
 
 _KNOWN_BY_SLUG: dict[str, str] = {marca_to_slug(b): b for b in KNOWN_BRANDS}
-# Alias sobreescriben / añaden
 for _alias, _canon in BRAND_ALIASES.items():
     _KNOWN_BY_SLUG[marca_to_slug(_alias)] = _canon
     _KNOWN_BY_SLUG[marca_to_slug(_canon)] = _canon
@@ -131,22 +152,42 @@ _MEASURE_TOKEN_RE = re.compile(
     re.IGNORECASE | re.VERBOSE,
 )
 
-# Match de marca conocida en texto (más largas primero).
+# Patrones de marca en título (grafías especiales primero).
 _BRAND_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    # Grafías con espacio que el canónico no lleva
     (
         re.compile(
             r"(?<![A-Za-z0-9])BF[\s\-]*Goodrich(?![A-Za-z0-9])", re.IGNORECASE
         ),
         "BFGoodrich",
     ),
+    (
+        re.compile(
+            r"(?<![A-Za-z0-9])GT[\s\-]*Radial(?![A-Za-z0-9])", re.IGNORECASE
+        ),
+        "GT Radial",
+    ),
 ]
 for _brand in sorted(KNOWN_BRANDS, key=len, reverse=True):
-    # Espacios / guiones opcionales entre palabras (West Lake / WestLake)
     parts = re.split(r"[\s\-]+", _brand)
     body = r"[\s\-]*".join(re.escape(p) for p in parts if p)
     _BRAND_PATTERNS.append(
         (re.compile(rf"(?<![A-Za-z0-9]){body}(?![A-Za-z0-9])", re.IGNORECASE), _brand)
+    )
+# Alias que no son el canónico (líneas / abreviaciones) también matchean en título.
+for _alias, _canon in BRAND_ALIASES.items():
+    if marca_to_slug(_alias) == marca_to_slug(_canon):
+        continue
+    alias_parts = re.split(r"[\s\-]+", _alias.replace("-", " "))
+    alias_body = r"[\s\-]*".join(re.escape(p) for p in alias_parts if p)
+    if not alias_body or len(alias_body) < 3:
+        continue
+    _BRAND_PATTERNS.append(
+        (
+            re.compile(
+                rf"(?<![A-Za-z0-9]){alias_body}(?![A-Za-z0-9])", re.IGNORECASE
+            ),
+            _canon,
+        )
     )
 
 
@@ -164,13 +205,23 @@ def canonicalize_brand(raw: str) -> Optional[str]:
 
 
 def match_brand_in_title(titulo: str) -> Optional[str]:
-    """Busca la primera marca conocida en el título (prioridad a nombres más largos)."""
+    """
+    Marca comercial en el título: la que aparece primero (izquierda → derecha).
+
+    Así "WARRIOR … /DOUBLE COIN" → Warrior (comercial), no Double Coin
+    (fabricante, nombre más largo).
+    """
     if not titulo:
         return None
+    best: Optional[tuple[int, str]] = None
     for pattern, brand in _BRAND_PATTERNS:
-        if pattern.search(titulo):
-            return brand
-    return None
+        m = pattern.search(titulo)
+        if not m:
+            continue
+        pos = m.start()
+        if best is None or pos < best[0]:
+            best = (pos, brand)
+    return best[1] if best else None
 
 
 def resolve_marca(
@@ -182,17 +233,17 @@ def resolve_marca(
     """
     Resuelve marca canónica.
 
-    1) Marca conocida en el título (prioridad: corrige brands VTEX mal cargados).
-    2) Alias / marca conocida del hint de la tienda.
-    3) None → descartar oferta (nunca inventar marca).
+    1) Brand de la tienda si es conocida / alias.
+    2) Marca del título (comercial = primera en el texto).
+    3) None → descartar (nunca inventar marca).
     """
-    from_title = match_brand_in_title(titulo)
-    if from_title:
-        return from_title
-
     from_hint = canonicalize_brand(brand_hint or "")
     if from_hint:
         return from_hint
+
+    from_title = match_brand_in_title(titulo)
+    if from_title:
+        return from_title
 
     if discard_unknown:
         log.warning(

@@ -4,6 +4,7 @@ import {
   displayMarcaModelo,
   displayMarcaNombre,
   displayModeloNombre,
+  uniqueMarcasForFilter,
 } from "./marca-nombre.ts";
 
 describe("displayMarcaNombre / modelo", () => {
@@ -22,6 +23,28 @@ describe("displayMarcaNombre / modelo", () => {
     assert.doesNotMatch(
       displayMarcaModelo("XBRI", "XBRI Premium"),
       /Xbri XBRI/i
+    );
+  });
+
+  it("chip de modelo: si el modelo es solo la marca, normaliza (no XBRI crudo)", () => {
+    assert.equal(displayModeloNombre("Xbri", "XBRI"), "");
+    assert.equal(
+      displayModeloNombre("Xbri", "XBRI") || displayMarcaNombre("XBRI"),
+      "Xbri"
+    );
+  });
+});
+
+describe("uniqueMarcasForFilter", () => {
+  it("deduplica XBRI / Xbri a una sola opción", () => {
+    const out = uniqueMarcasForFilter(["Fate", "XBRI", "Xbri", "Fate", ""]);
+    assert.deepEqual(
+      out.map((m) => m.label),
+      ["Fate", "Xbri"]
+    );
+    assert.deepEqual(
+      out.map((m) => m.slug),
+      ["fate", "xbri"]
     );
   });
 });

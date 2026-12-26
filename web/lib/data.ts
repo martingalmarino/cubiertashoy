@@ -3,6 +3,12 @@ import { neon } from "@neondatabase/serverless";
 import medidasJson from "@/data/medidas.json";
 import ofertasJson from "@/data/ofertas-ejemplo.json";
 import vehiclesJson from "@/data/vehicles.json";
+import {
+  isMarcaIndexable,
+  isMedidaIndexable,
+  isMedidaMarcaIndexable,
+  isRodadoIndexable,
+} from "@/lib/indexability";
 import { displayMarcaNombre, marcaToSlug } from "@/lib/marca-nombre";
 import {
   ACCESSORY_SQL_REGEX,
@@ -23,6 +29,7 @@ import type {
 } from "@/lib/types";
 
 export { marcaToSlug } from "@/lib/marca-nombre";
+export { MIN_INDEXABLE_OFFERS } from "@/lib/indexability";
 
 const medidas = medidasJson.medidas as Medida[];
 const ofertasEjemplo = ofertasJson.ofertas as Oferta[];
@@ -549,9 +556,6 @@ export function isExampleData(ofertas: Oferta[]): boolean {
   return ofertas.length > 0 && ofertas.every((o) => o.ejemplo === true);
 }
 
-/** Mínimo de ofertas reales para indexar páginas de marca / medida+marca / rodado. */
-export const MIN_INDEXABLE_OFFERS = 3;
-
 export function ofertaMarcaSlug(o: Oferta): string {
   return marcaToSlug(o.marca);
 }
@@ -629,7 +633,8 @@ export async function getMarcaCatalog(): Promise<
     out.push({
       slug,
       nombre: displayMarcaNombre(slug, ofertas[0]!.marca),
-      ofertasCount: agg.length || ofertas.length,
+      // Conteo deduplicado (misma fuente que /marca y el sitemap).
+      ofertasCount: agg.length,
       modelos,
       medidas,
       precioMin: Math.min(...pricedAgg.map((o) => o.precioEfectivo)),
@@ -640,17 +645,19 @@ export async function getMarcaCatalog(): Promise<
 }
 
 /**
- * Medidas con al menos 1 oferta de neumático.
+ * Medidas con al menos 1 oferta de neumático (conteo deduplicado).
  * Sin ofertas → página 200 + noindex y fuera del sitemap.
  */
 export async function getIndexableMedidaSlugs(): Promise<string[]> {
   const rows = await Promise.all(
     getMedidas().map(async (m) => ({
       slug: m.slug,
-      count: (await getOfertas(m.slug)).length,
+      count: offersForAggregate(await getOfertas(m.slug)).length,
     }))
   );
-  return rows.filter((r) => r.count > 0).map((r) => r.slug);
+  return rows
+    .filter((r) => isMedidaIndexable(r.count))
+    .map((r) => r.slug);
 }
 
 export type ActiveStore = { slug: string; nombre: string };
@@ -704,34 +711,40 @@ export async function getActiveStoresCount(): Promise<number> {
   return (await getActiveStores()).length;
 }
 
-/** Marcas con ≥ MIN_INDEXABLE_OFFERS (para hub /marca y sitemap). */
+/** Marcas indexables (misma regla que /marca/[slug] y el sitemap). */
 export async function getIndexableMarcas(): Promise<
   Awaited<ReturnType<typeof getMarcaCatalog>>
 > {
   const catalog = await getMarcaCatalog();
-  return catalog.filter((m) => m.ofertasCount >= MIN_INDEXABLE_OFFERS);
+  return catalog.filter((m) => isMarcaIndexable(m.ofertasCount));
 }
 
 export async function getIndexableMarcaSlugs(): Promise<string[]> {
-  const catalog = await getMarcaCatalog();
-  return catalog
-    .filter((m) => m.ofertasCount >= MIN_INDEXABLE_OFFERS)
-    .map((m) => m.slug);
+  const marcas = await getIndexableMarcas();
+  return marcas.map((m) => m.slug);
 }
 
+/**
+ * Pares medida+marca indexables.
+ * El conteo es siempre el deduplicado (`offersForAggregate`): misma fuente
+ * que `isMedidaMarcaIndexable` en la página y el sitemap.
+ */
 export async function getIndexableMedidaMarcaPairs(): Promise<
   { slug: string; marca: string }[]
 > {
   const pairs: { slug: string; marca: string }[] = [];
   for (const m of getMedidas()) {
     const ofertas = await getOfertas(m.slug);
-    const byMarca = new Map<string, number>();
+    const byMarca = new Map<string, OfertaEnriquecida[]>();
     for (const o of ofertas) {
       const ms = ofertaMarcaSlug(o);
-      byMarca.set(ms, (byMarca.get(ms) ?? 0) + 1);
+      const list = byMarca.get(ms) ?? [];
+      list.push(o);
+      byMarca.set(ms, list);
     }
-    for (const [marca, count] of byMarca) {
-      if (count >= MIN_INDEXABLE_OFFERS) {
+    for (const [marca, list] of byMarca) {
+      const count = offersForAggregate(list).length;
+      if (isMedidaMarcaIndexable(count)) {
         pairs.push({ slug: m.slug, marca });
       }
     }
@@ -773,11 +786,12 @@ export async function getMedidasPorRodado(
   return Promise.all(
     list.map(async (m) => {
       const ofertas = await getOfertas(m.slug);
+      const agg = offersForAggregate(ofertas);
       return {
         ...m,
-        precioDesde: ofertas[0]?.precioEfectivo ?? null,
+        precioDesde: agg[0]?.precioEfectivo ?? null,
         variacionSemanal: await getVariacionSemanal(m.slug),
-        ofertasCount: ofertas.length,
+        ofertasCount: agg.length,
       };
     })
   );
@@ -788,7 +802,7 @@ export async function getIndexableRodados(): Promise<number[]> {
   for (const n of RODADOS) {
     const medidas = await getMedidasPorRodado(n);
     const total = medidas.reduce((acc, m) => acc + m.ofertasCount, 0);
-    if (total >= MIN_INDEXABLE_OFFERS) out.push(n);
+    if (isRodadoIndexable(total)) out.push(n);
   }
   return out;
 }
