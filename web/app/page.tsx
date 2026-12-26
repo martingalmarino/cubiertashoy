@@ -16,7 +16,7 @@ import {
   getMedidas,
   getMedidasMasBuscadas,
   getMedidasPopulares,
-  getOfertas,
+  getOfertasBasicas,
   getPrecioDesde,
   getVehicleSearchIndex,
   isExampleData,
@@ -62,8 +62,12 @@ export default async function Home() {
     }))
   );
 
+  // Misma fuente/filtro que /medida (neumáticos, sin accesorios), vía cache bulk.
   const ofertasBySlug = await Promise.all(
-    medidas.map(async (m) => ({ slug: m.slug, ofertas: await getOfertas(m.slug) }))
+    medidas.map(async (m) => ({
+      slug: m.slug,
+      ofertas: await getOfertasBasicas(m.slug),
+    }))
   );
   const historialBySlug = await Promise.all(
     masBuscadas.map(async (m) => ({

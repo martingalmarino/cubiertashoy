@@ -3,6 +3,17 @@ import { neon } from "@neondatabase/serverless";
 import medidasJson from "@/data/medidas.json";
 import ofertasJson from "@/data/ofertas-ejemplo.json";
 import vehiclesJson from "@/data/vehicles.json";
+import {
+  allowExampleFallback,
+  databaseUrl,
+  mustUseDatabase,
+} from "@/lib/data-mode";
+import {
+  isMarcaIndexable,
+  isMedidaIndexable,
+  isMedidaMarcaIndexable,
+  isRodadoIndexable,
+} from "@/lib/indexability";
 import { displayMarcaNombre, marcaToSlug } from "@/lib/marca-nombre";
 import { ACCESSORY_SQL_REGEX, filterTireOfertas } from "@/lib/oferta-tire";
 import { percentile } from "@/lib/stats";
@@ -18,6 +29,7 @@ import type {
 } from "@/lib/types";
 
 export { marcaToSlug } from "@/lib/marca-nombre";
+export { MIN_INDEXABLE_OFFERS } from "@/lib/indexability";
 
 const medidas = medidasJson.medidas as Medida[];
 const ofertasEjemplo = ofertasJson.ofertas as Oferta[];
@@ -29,15 +41,6 @@ export const DATA_REVALIDATE_SECONDS = 43_200;
 
 const SNAPSHOT_MAX_AGE_HOURS = 36;
 const DISCOUNT_MIN_HISTORY_DAYS = 14;
-
-function databaseUrl(): string | null {
-  return (
-    process.env.DATABASE_URL ??
-    process.env.DATABASE_POSTGRES_URL ??
-    process.env.DATABASE_URL_UNPOOLED ??
-    null
-  );
-}
 
 function hoursSince(date: Date): number {
   return Math.max(0, Math.round((Date.now() - date.getTime()) / 3_600_000));
@@ -51,6 +54,16 @@ function indiceLabel(
   if (carga) return carga;
   if (vel) return vel;
   return "—";
+}
+
+function requireDatabaseUrl(): string {
+  const url = databaseUrl();
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL no está definida (requerida en producción; no se publica el seed de ejemplo)"
+    );
+  }
+  return url;
 }
 
 type DbOfferRow = {
@@ -117,110 +130,96 @@ function rowToOferta(row: DbOfferRow): Oferta {
   };
 }
 
-async function fetchOfertasFromDb(slug: string): Promise<Oferta[] | null> {
-  const url = databaseUrl();
-  if (!url) return null;
-
-  try {
-    const sql = neon(url);
-    const rows = (await sql`
-      SELECT DISTINCT ON (p.id)
-        p.id AS product_id,
-        p.external_id,
-        p.url,
-        p.affiliate_url,
-        p.marca,
-        p.modelo,
-        p.titulo_original,
-        p.unidades_por_paquete,
-        p.indice_carga,
-        p.indice_velocidad,
-        s.slug AS store_slug,
-        s.nombre AS store_nombre,
-        sz.slug AS size_slug,
-        ps.captured_at,
-        ps.precio_unitario_efectivo,
-        ps.precio_unitario_tarjeta,
-        ps.precio_lista,
-        ps.cuotas_sin_interes,
-        ps.colocacion_incluida
-      FROM price_snapshots ps
-      JOIN products p ON p.id = ps.product_id
-      JOIN stores s ON s.id = p.store_id
-      JOIN sizes sz ON sz.id = p.size_id
-      WHERE p.activo = TRUE
-        AND sz.slug = ${slug}
-        AND ps.captured_at > NOW() - (${SNAPSHOT_MAX_AGE_HOURS} * INTERVAL '1 hour')
-      ORDER BY p.id, ps.captured_at DESC
-    `) as DbOfferRow[];
-
-    if (!rows.length) return [];
-    return rows.map(rowToOferta);
-  } catch (err) {
-    console.error("[data] fetchOfertasFromDb falló, uso JSON", err);
-    return null;
-  }
+/**
+ * Una sola query para todas las ofertas recientes.
+ * Evita el fan-out de N queries (home/rodado/sitemap) que satura Neon
+ * y disparaba el fallback silencioso al JSON de ejemplo.
+ */
+async function fetchAllOfertasFromDb(): Promise<Oferta[]> {
+  const url = requireDatabaseUrl();
+  const sql = neon(url);
+  const rows = (await sql`
+    SELECT DISTINCT ON (p.id)
+      p.id AS product_id,
+      p.external_id,
+      p.url,
+      p.affiliate_url,
+      p.marca,
+      p.modelo,
+      p.titulo_original,
+      p.unidades_por_paquete,
+      p.indice_carga,
+      p.indice_velocidad,
+      s.slug AS store_slug,
+      s.nombre AS store_nombre,
+      sz.slug AS size_slug,
+      ps.captured_at,
+      ps.precio_unitario_efectivo,
+      ps.precio_unitario_tarjeta,
+      ps.precio_lista,
+      ps.cuotas_sin_interes,
+      ps.colocacion_incluida
+    FROM price_snapshots ps
+    JOIN products p ON p.id = ps.product_id
+    JOIN stores s ON s.id = p.store_id
+    JOIN sizes sz ON sz.id = p.size_id
+    WHERE p.activo = TRUE
+      AND ps.captured_at > NOW() - (${SNAPSHOT_MAX_AGE_HOURS} * INTERVAL '1 hour')
+    ORDER BY p.id, ps.captured_at DESC
+  `) as DbOfferRow[];
+  return rows.map(rowToOferta);
 }
 
-async function fetchHistorialFromDb(
-  slug: string
-): Promise<HistorialPunto[] | null> {
-  const url = databaseUrl();
-  if (!url) return null;
+async function fetchHistorialFromDb(slug: string): Promise<HistorialPunto[]> {
+  const url = requireDatabaseUrl();
+  const sql = neon(url);
+  // Historial desde snapshots, excluyendo accesorios (cadenas, etc.).
+  // No usamos size_daily_stats acá: esa vista aún puede incluir accesorios
+  // hasta el próximo refresh con el filtro en schema.sql.
+  const accessoryRe = `(^|[^[:alnum:]])(${ACCESSORY_SQL_REGEX})([^[:alnum:]]|$)`;
+  const rows = (await sql`
+    SELECT
+      sz.slug AS size_slug,
+      (ps.captured_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date AS dia,
+      MIN(ps.precio_unitario_efectivo) AS min,
+      PERCENTILE_CONT(0.5) WITHIN GROUP (
+        ORDER BY ps.precio_unitario_efectivo
+      )::INTEGER AS mediana,
+      MAX(ps.precio_unitario_efectivo) AS max
+    FROM price_snapshots ps
+    JOIN products p ON p.id = ps.product_id
+    JOIN sizes sz ON sz.id = p.size_id
+    WHERE p.activo = TRUE
+      AND sz.slug = ${slug}
+      AND NOT (
+        COALESCE(p.titulo_original, '') ~* ${accessoryRe}
+        OR COALESCE(p.modelo, '') ~* ${accessoryRe}
+        OR COALESCE(p.marca, '') ~* ${accessoryRe}
+      )
+    GROUP BY
+      sz.slug,
+      (ps.captured_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
+    ORDER BY dia ASC
+  `) as DbHistRow[];
 
-  try {
-    const sql = neon(url);
-    // Historial desde snapshots, excluyendo accesorios (cadenas, etc.).
-    // No usamos size_daily_stats acá: esa vista aún puede incluir accesorios
-    // hasta el próximo refresh con el filtro en schema.sql.
-    const accessoryRe = `(^|[^[:alnum:]])(${ACCESSORY_SQL_REGEX})([^[:alnum:]]|$)`;
-    const rows = (await sql`
-      SELECT
-        sz.slug AS size_slug,
-        (ps.captured_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date AS dia,
-        MIN(ps.precio_unitario_efectivo) AS min,
-        PERCENTILE_CONT(0.5) WITHIN GROUP (
-          ORDER BY ps.precio_unitario_efectivo
-        )::INTEGER AS mediana,
-        MAX(ps.precio_unitario_efectivo) AS max
-      FROM price_snapshots ps
-      JOIN products p ON p.id = ps.product_id
-      JOIN sizes sz ON sz.id = p.size_id
-      WHERE p.activo = TRUE
-        AND sz.slug = ${slug}
-        AND NOT (
-          COALESCE(p.titulo_original, '') ~* ${accessoryRe}
-          OR COALESCE(p.modelo, '') ~* ${accessoryRe}
-          OR COALESCE(p.marca, '') ~* ${accessoryRe}
-        )
-      GROUP BY
-        sz.slug,
-        (ps.captured_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
-      ORDER BY dia ASC
-    `) as DbHistRow[];
-
-    return rows.map((r) => {
-      const dia =
-        r.dia instanceof Date
-          ? r.dia.toISOString().slice(0, 10)
-          : String(r.dia).slice(0, 10);
-      return {
-        medidaSlug: r.size_slug,
-        fecha: dia,
-        mediana: Number(r.mediana),
-        min: Number(r.min),
-        max: Number(r.max),
-        ejemplo: false as const,
-      };
-    });
-  } catch (err) {
-    console.error("[data] fetchHistorialFromDb falló, uso JSON", err);
-    return null;
-  }
+  return rows.map((r) => {
+    const dia =
+      r.dia instanceof Date
+        ? r.dia.toISOString().slice(0, 10)
+        : String(r.dia).slice(0, 10);
+    return {
+      medidaSlug: r.size_slug,
+      fecha: dia,
+      mediana: Number(r.mediana),
+      min: Number(r.min),
+      max: Number(r.max),
+      ejemplo: false as const,
+    };
+  });
 }
 
-function ofertasFromJson(slug: string): Oferta[] {
-  return ofertasEjemplo.filter((o) => o.medidaSlug === slug);
+function allOfertasFromJson(): Oferta[] {
+  return [...ofertasEjemplo];
 }
 
 function historialFromJson(slug: string): HistorialPunto[] {
@@ -229,38 +228,83 @@ function historialFromJson(slug: string): HistorialPunto[] {
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
-const cachedOfertas = (slug: string) =>
+/** Carga ofertas: DB obligatoria en prod; ejemplo solo en local sin modo estricto. */
+async function loadAllOfertas(): Promise<Oferta[]> {
+  if (mustUseDatabase() && !databaseUrl()) {
+    requireDatabaseUrl();
+  }
+  if (databaseUrl()) {
+    try {
+      return await fetchAllOfertasFromDb();
+    } catch (err) {
+      console.error("[data] fetchAllOfertasFromDb falló", err);
+      if (!allowExampleFallback()) throw err;
+    }
+  }
+  if (!allowExampleFallback()) {
+    throw new Error("Sin DATABASE_URL en producción: no se publica el ejemplo");
+  }
+  return allOfertasFromJson();
+}
+
+async function loadOfertasForSlug(slug: string): Promise<Oferta[]> {
+  // Preferir el cache bulk (una query) para no saturar Neon.
+  const all = await cachedAllOfertas();
+  return all.filter((o) => o.medidaSlug === slug);
+}
+
+async function loadHistorial(slug: string): Promise<HistorialPunto[]> {
+  if (mustUseDatabase() && !databaseUrl()) {
+    requireDatabaseUrl();
+  }
+  if (databaseUrl()) {
+    try {
+      return await fetchHistorialFromDb(slug);
+    } catch (err) {
+      console.error("[data] fetchHistorialFromDb falló", err);
+      if (!allowExampleFallback()) throw err;
+    }
+  }
+  if (!allowExampleFallback()) {
+    throw new Error("Sin DATABASE_URL en producción: no se publica el ejemplo");
+  }
+  return historialFromJson(slug);
+}
+
+const cachedAllOfertas = () =>
   unstable_cache(
-    async () => {
-      const fromDb = await fetchOfertasFromDb(slug);
-      if (fromDb != null) return fromDb;
-      return ofertasFromJson(slug);
-    },
-    ["ofertas", slug],
+    loadAllOfertas,
+    ["ofertas-all"],
     {
       revalidate: DATA_REVALIDATE_SECONDS,
-      tags: ["ofertas", `medida:${slug}`],
+      tags: ["ofertas", "precios"],
     }
   )();
 
 const cachedHistorial = (slug: string) =>
   unstable_cache(
-    async () => {
-      const fromDb = await fetchHistorialFromDb(slug);
-      if (fromDb != null && fromDb.length > 0) return fromDb;
-      if (fromDb != null && fromDb.length === 0) {
-        // DB OK pero sin stats aún → no inventar ejemplo si hay ofertas reales
-        const ofertas = await fetchOfertasFromDb(slug);
-        if (ofertas != null && ofertas.length > 0) return [];
-      }
-      return historialFromJson(slug);
-    },
+    async () => loadHistorial(slug),
     ["historial", slug],
     {
       revalidate: DATA_REVALIDATE_SECONDS,
-      tags: ["historial", `medida:${slug}`],
+      tags: ["historial", `medida:${slug}`, "precios"],
     }
   )();
+
+function toOfertasEnriquecidas(
+  raw: Oferta[],
+  hist90: HistorialPunto[] = []
+): OfertaEnriquecida[] {
+  return filterTireOfertas(raw)
+    .map((o) => ({
+      ...o,
+      descuento:
+        hist90.length > 0
+          ? classifyDiscount(o.precioAnterior, hist90)
+          : (null as DiscountKind),
+    }))
+    .sort((a, b) => a.precioEfectivo - b.precioEfectivo);
+}
 
 export function getMedidas(): Medida[] {
   return [...medidas].sort((a, b) => a.prioridad - b.prioridad);
@@ -292,23 +336,31 @@ export function classifyDiscount(
   return precioAnterior > p75 ? "inflado" : "real";
 }
 
+/**
+ * Ofertas de neumático para una medida, sin historial (descuento=null).
+ * Misma fuente/filtro que /medida: usar en home, rodado, índices y sitemap.
+ */
+export async function getOfertasBasicas(
+  slug: string
+): Promise<OfertaEnriquecida[]> {
+  const raw = await loadOfertasForSlug(slug);
+  return toOfertasEnriquecidas(raw);
+}
+
+/**
+ * Ofertas con clasificación de descuento (necesita historial).
+ * Para páginas de detalle (/medida, /auto) donde se muestra el badge.
+ */
 export async function getOfertas(slug: string): Promise<OfertaEnriquecida[]> {
   const [raw, hist] = await Promise.all([
-    cachedOfertas(slug),
+    loadOfertasForSlug(slug),
     cachedHistorial(slug),
   ]);
-  const hist90 = hist.slice(-90);
-  // Solo neumáticos: excluye cadenas/accesorios del "desde", JSON-LD y tablas.
-  return filterTireOfertas(raw)
-    .map((o) => ({
-      ...o,
-      descuento: classifyDiscount(o.precioAnterior, hist90),
-    }))
-    .sort((a, b) => a.precioEfectivo - b.precioEfectivo);
+  return toOfertasEnriquecidas(raw, hist.slice(-90));
 }
 
 export async function getPrecioDesde(slug: string): Promise<number | null> {
-  const list = await getOfertas(slug);
+  const list = await getOfertasBasicas(slug);
   if (list.length === 0) return null;
   return list[0]!.precioEfectivo;
 }
@@ -355,7 +407,10 @@ export type MedidaResumen = {
 };
 
 export async function getMedidaResumen(slug: string): Promise<MedidaResumen> {
-  const [of, hist] = await Promise.all([getOfertas(slug), getHistorial(slug)]);
+  const [of, hist] = await Promise.all([
+    getOfertasBasicas(slug),
+    getHistorial(slug),
+  ]);
   const hoy = hist[hist.length - 1] ?? null;
   const hist90 = hist.slice(-90);
   const hist30 = hist.slice(-30);
@@ -370,7 +425,6 @@ export async function getMedidaResumen(slug: string): Promise<MedidaResumen> {
     hist90.length > 0 ? Math.min(...hist90.map((h) => h.min)) : null;
 
   const tiendas = new Set(of.map((o) => o.tiendaId));
-  // max(captured_at) ≈ el snapshot más reciente → menor "hace X h"
   const actualizadoHaceHoras =
     of.length > 0
       ? Math.min(...of.map((o) => o.actualizadoHaceHoras))
@@ -538,16 +592,13 @@ export function isExampleData(ofertas: Oferta[]): boolean {
   return ofertas.length > 0 && ofertas.every((o) => o.ejemplo === true);
 }
 
-/** Mínimo de ofertas reales para indexar páginas de marca / medida+marca / rodado. */
-export const MIN_INDEXABLE_OFFERS = 3;
-
 export function ofertaMarcaSlug(o: Oferta): string {
   return marcaToSlug(o.marca);
 }
 
 export async function getAllOfertas(): Promise<OfertaEnriquecida[]> {
-  const lists = await Promise.all(getMedidas().map((m) => getOfertas(m.slug)));
-  return lists.flat();
+  const all = await cachedAllOfertas();
+  return toOfertasEnriquecidas(all);
 }
 
 export async function getOfertasByMarca(
@@ -629,47 +680,50 @@ export async function getMarcaCatalog(): Promise<
  * Sin ofertas → página 200 + noindex y fuera del sitemap.
  */
 export async function getIndexableMedidaSlugs(): Promise<string[]> {
-  const rows = await Promise.all(
-    getMedidas().map(async (m) => ({
-      slug: m.slug,
-      count: (await getOfertas(m.slug)).length,
-    }))
-  );
-  return rows.filter((r) => r.count > 0).map((r) => r.slug);
+  const all = await getAllOfertas();
+  const counts = new Map<string, number>();
+  for (const o of all) {
+    counts.set(o.medidaSlug, (counts.get(o.medidaSlug) ?? 0) + 1);
+  }
+  return getMedidas()
+    .filter((m) => isMedidaIndexable(counts.get(m.slug) ?? 0))
+    .map((m) => m.slug);
 }
 
 export type ActiveStore = { slug: string; nombre: string };
 
-async function fetchActiveStoresFromDb(): Promise<ActiveStore[] | null> {
-  const url = databaseUrl();
-  if (!url) return null;
-  try {
-    const sql = neon(url);
-    // Tiendas activas que tienen al menos un producto activo con snapshot reciente.
-    const rows = (await sql`
-      SELECT DISTINCT s.slug, s.nombre
-      FROM stores s
-      JOIN products p ON p.store_id = s.id
-      JOIN price_snapshots ps ON ps.product_id = p.id
-      WHERE s.activo = TRUE
-        AND p.activo = TRUE
-        AND ps.captured_at > NOW() - (${SNAPSHOT_MAX_AGE_HOURS} * INTERVAL '1 hour')
-      ORDER BY s.nombre ASC
-    `) as { slug: string; nombre: string }[];
-    return rows.map((r) => ({ slug: r.slug, nombre: r.nombre }));
-  } catch (err) {
-    console.error("[data] fetchActiveStoresFromDb falló", err);
-    return null;
-  }
+async function fetchActiveStoresFromDb(): Promise<ActiveStore[]> {
+  const url = requireDatabaseUrl();
+  const sql = neon(url);
+  const rows = (await sql`
+    SELECT DISTINCT s.slug, s.nombre
+    FROM stores s
+    JOIN products p ON p.store_id = s.id
+    JOIN price_snapshots ps ON ps.product_id = p.id
+    WHERE s.activo = TRUE
+      AND p.activo = TRUE
+      AND ps.captured_at > NOW() - (${SNAPSHOT_MAX_AGE_HOURS} * INTERVAL '1 hour')
+    ORDER BY s.nombre ASC
+  `) as { slug: string; nombre: string }[];
+  return rows.map((r) => ({ slug: r.slug, nombre: r.nombre }));
 }
 
 /** Tiendas activas con oferta reciente (fuente de verdad para “N tiendas”). */
 export async function getActiveStores(): Promise<ActiveStore[]> {
   const cached = unstable_cache(
     async () => {
-      const fromDb = await fetchActiveStoresFromDb();
-      if (fromDb != null && fromDb.length > 0) return fromDb;
-      // Fallback: tiendas que aparecen en ofertas (JSON de ejemplo o DB vacía).
+      if (mustUseDatabase() || databaseUrl()) {
+        try {
+          const fromDb = await fetchActiveStoresFromDb();
+          if (fromDb.length > 0) return fromDb;
+        } catch (err) {
+          console.error("[data] fetchActiveStoresFromDb falló", err);
+          if (!allowExampleFallback()) throw err;
+        }
+      } else if (mustUseDatabase()) {
+        requireDatabaseUrl();
+      }
+      // Fallback local: tiendas que aparecen en ofertas (JSON de ejemplo).
       const all = await getAllOfertas();
       const map = new Map<string, string>();
       for (const o of all) {
@@ -689,34 +743,39 @@ export async function getActiveStoresCount(): Promise<number> {
   return (await getActiveStores()).length;
 }
 
-/** Marcas con ≥ MIN_INDEXABLE_OFFERS (para hub /marca y sitemap). */
+/** Marcas indexables (misma regla que /marca/[slug] y el sitemap). */
 export async function getIndexableMarcas(): Promise<
   Awaited<ReturnType<typeof getMarcaCatalog>>
 > {
   const catalog = await getMarcaCatalog();
-  return catalog.filter((m) => m.ofertasCount >= MIN_INDEXABLE_OFFERS);
+  return catalog.filter((m) => isMarcaIndexable(m.ofertasCount));
 }
 
 export async function getIndexableMarcaSlugs(): Promise<string[]> {
-  const catalog = await getMarcaCatalog();
-  return catalog
-    .filter((m) => m.ofertasCount >= MIN_INDEXABLE_OFFERS)
-    .map((m) => m.slug);
+  const marcas = await getIndexableMarcas();
+  return marcas.map((m) => m.slug);
 }
 
 export async function getIndexableMedidaMarcaPairs(): Promise<
   { slug: string; marca: string }[]
 > {
   const pairs: { slug: string; marca: string }[] = [];
+  const all = await getAllOfertas();
+  const byMedida = new Map<string, OfertaEnriquecida[]>();
+  for (const o of all) {
+    const list = byMedida.get(o.medidaSlug) ?? [];
+    list.push(o);
+    byMedida.set(o.medidaSlug, list);
+  }
   for (const m of getMedidas()) {
-    const ofertas = await getOfertas(m.slug);
+    const ofertas = byMedida.get(m.slug) ?? [];
     const byMarca = new Map<string, number>();
     for (const o of ofertas) {
       const ms = ofertaMarcaSlug(o);
       byMarca.set(ms, (byMarca.get(ms) ?? 0) + 1);
     }
     for (const [marca, count] of byMarca) {
-      if (count >= MIN_INDEXABLE_OFFERS) {
+      if (isMedidaMarcaIndexable(count)) {
         pairs.push({ slug: m.slug, marca });
       }
     }
@@ -727,7 +786,7 @@ export async function getIndexableMedidaMarcaPairs(): Promise<
 export async function getMarcasEnMedida(
   medidaSlug: string
 ): Promise<{ slug: string; nombre: string; count: number; precioDesde: number }[]> {
-  const ofertas = await getOfertas(medidaSlug);
+  const ofertas = await getOfertasBasicas(medidaSlug);
   const map = new Map<string, OfertaEnriquecida[]>();
   for (const o of ofertas) {
     const s = ofertaMarcaSlug(o);
@@ -751,13 +810,22 @@ export async function getMedidasPorRodado(
   rodado: number
 ): Promise<(MedidaCardData & { ofertasCount: number })[]> {
   const list = getMedidas().filter((m) => m.rodado === rodado);
+  const all = await getAllOfertas();
+  const bySlug = new Map<string, OfertaEnriquecida[]>();
+  for (const o of all) {
+    const bucket = bySlug.get(o.medidaSlug) ?? [];
+    bucket.push(o);
+    bySlug.set(o.medidaSlug, bucket);
+  }
   return Promise.all(
     list.map(async (m) => {
-      const ofertas = await getOfertas(m.slug);
+      const ofertas = (bySlug.get(m.slug) ?? []).sort(
+        (a, b) => a.precioEfectivo - b.precioEfectivo
+      );
       return {
         ...m,
         precioDesde: ofertas[0]?.precioEfectivo ?? null,
-        variacionSemanal: await getVariacionSemanal(m.slug),
+        variacionSemanal: null,
         ofertasCount: ofertas.length,
       };
     })
@@ -767,9 +835,9 @@ export async function getMedidasPorRodado(
 export async function getIndexableRodados(): Promise<number[]> {
   const out: number[] = [];
   for (const n of RODADOS) {
-    const medidas = await getMedidasPorRodado(n);
-    const total = medidas.reduce((acc, m) => acc + m.ofertasCount, 0);
-    if (total >= MIN_INDEXABLE_OFFERS) out.push(n);
+    const medidasRodado = await getMedidasPorRodado(n);
+    const total = medidasRodado.reduce((acc, m) => acc + m.ofertasCount, 0);
+    if (isRodadoIndexable(total)) out.push(n);
   }
   return out;
 }
@@ -778,7 +846,7 @@ export async function getOfertasConCuotas(
   medidaSlug?: string
 ): Promise<OfertaEnriquecida[]> {
   const source = medidaSlug
-    ? await getOfertas(medidaSlug)
+    ? await getOfertasBasicas(medidaSlug)
     : await getAllOfertas();
   return source
     .filter((o) => o.cuotasSinInteres && o.cuotas >= 3)
@@ -789,10 +857,12 @@ export async function getOfertasConCuotas(
 }
 
 async function fetchLastSnapshotAt(): Promise<string | null> {
-  const url = databaseUrl();
-  if (!url) return null;
+  if (!databaseUrl()) {
+    if (mustUseDatabase()) requireDatabaseUrl();
+    return null;
+  }
   try {
-    const sql = neon(url);
+    const sql = neon(requireDatabaseUrl());
     const rows = (await sql`
       SELECT MAX(captured_at) AS last_at FROM price_snapshots
     `) as { last_at: string | Date | null }[];
@@ -802,6 +872,7 @@ async function fetchLastSnapshotAt(): Promise<string | null> {
     return Number.isNaN(d.getTime()) ? null : d.toISOString();
   } catch (err) {
     console.error("[data] getLastSnapshotAt falló", err);
+    if (!allowExampleFallback()) throw err;
     return null;
   }
 }
@@ -818,10 +889,12 @@ export async function getLastSnapshotAt(): Promise<Date | null> {
 }
 
 async function fetchLastSnapshotByMedida(): Promise<[string, string][]> {
-  const url = databaseUrl();
-  if (!url) return [];
+  if (!databaseUrl()) {
+    if (mustUseDatabase()) requireDatabaseUrl();
+    return [];
+  }
   try {
-    const sql = neon(url);
+    const sql = neon(requireDatabaseUrl());
     const rows = (await sql`
       SELECT sz.slug, MAX(ps.captured_at) AS last_at
       FROM price_snapshots ps
@@ -838,6 +911,7 @@ async function fetchLastSnapshotByMedida(): Promise<[string, string][]> {
     return out;
   } catch (err) {
     console.error("[data] getLastSnapshotByMedida falló", err);
+    if (!allowExampleFallback()) throw err;
     return [];
   }
 }
@@ -854,10 +928,12 @@ export async function getLastSnapshotByMedida(): Promise<Map<string, Date>> {
 }
 
 async function fetchLastSnapshotByMarca(): Promise<[string, string][]> {
-  const url = databaseUrl();
-  if (!url) return [];
+  if (!databaseUrl()) {
+    if (mustUseDatabase()) requireDatabaseUrl();
+    return [];
+  }
   try {
-    const sql = neon(url);
+    const sql = neon(requireDatabaseUrl());
     const rows = (await sql`
       SELECT p.marca, MAX(ps.captured_at) AS last_at
       FROM price_snapshots ps
@@ -880,6 +956,7 @@ async function fetchLastSnapshotByMarca(): Promise<[string, string][]> {
     ]);
   } catch (err) {
     console.error("[data] getLastSnapshotByMarca falló", err);
+    if (!allowExampleFallback()) throw err;
     return [];
   }
 }

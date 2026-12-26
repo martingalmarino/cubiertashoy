@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { getMedidas, getOfertas, RODADOS } from "@/lib/data";
+import { getMedidas, getOfertasBasicas, RODADOS } from "@/lib/data";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -42,7 +42,7 @@ export default async function MedidasIndexPage() {
     RODADOS.map(async (r) => {
       const list = byRodado.get(r) ?? [];
       for (const m of list) {
-        if ((await getOfertas(m.slug)).length > 0) {
+        if ((await getOfertasBasicas(m.slug)).length > 0) {
           linkable.add(r);
           return;
         }
