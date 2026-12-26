@@ -1,16 +1,20 @@
-"""Scrapers VTEX: Norauto y Naldo."""
+"""Scrapers VTEX: Norauto, Naldo y Frávega."""
 
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Optional
 
 from base import OfferRow, ScrapeResult, Scraper, absolutize, extract_modelo, unit_price
+from filters import is_tire_title
 from parser import matches_size, parse_titulo
 
 log = logging.getLogger("scrapers.vtex")
 
 PAGE_SIZE = 50
+
+_RESOURCES_RE = re.compile(r"(\d+)\s*-\s*(\d+)\s*/\s*(\d+)")
 
 
 def _max_cuotas_sin_interes(installments: list[dict[str, Any]]) -> Optional[int]:
@@ -24,17 +28,54 @@ def _max_cuotas_sin_interes(installments: list[dict[str, Any]]) -> Optional[int]
     return best or None
 
 
+def _header(headers: Any, name: str) -> Optional[str]:
+    if not headers:
+        return None
+    lower = name.lower()
+    if hasattr(headers, "get"):
+        return headers.get(name) or headers.get(lower)
+    try:
+        for k, v in dict(headers).items():
+            if str(k).lower() == lower:
+                return str(v)
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
+def _resources_total(headers: Any) -> Optional[int]:
+    raw = _header(headers, "resources")
+    if not raw:
+        return None
+    m = _RESOURCES_RE.search(str(raw))
+    if not m:
+        return None
+    return int(m.group(3))
+
+
 def _offer_from_product(
     product: dict[str, Any],
     *,
     base_url: str,
-    ancho: int,
-    perfil: int,
-    rodado: int,
+    sizes: Optional[list[dict[str, Any]]] = None,
+    ancho: Optional[int] = None,
+    perfil: Optional[int] = None,
+    rodado: Optional[int] = None,
 ) -> Optional[OfferRow]:
     titulo = product.get("productName") or product.get("productTitle") or ""
+    if not is_tire_title(titulo):
+        return None
     parsed = parse_titulo(titulo)
-    if not parsed or not matches_size(parsed, ancho, perfil, rodado):
+    if not parsed:
+        return None
+    if sizes is not None:
+        if not any(
+            matches_size(parsed, s["ancho"], s["perfil"], s["rodado"]) for s in sizes
+        ):
+            return None
+    elif ancho is None or perfil is None or rodado is None:
+        return None
+    elif not matches_size(parsed, ancho, perfil, rodado):
         return None
 
     items = product.get("items") or []
@@ -154,3 +195,85 @@ class NorautoScraper(VtexScraper):
 class NaldoScraper(VtexScraper):
     store_slug = "naldo"
     base_url = "https://www.naldo.com.ar"
+
+
+class FravegaScraper(Scraper):
+    """Catálogo VTEX de neumáticos por path de categoría (≈1100 SKUs)."""
+
+    store_slug = "fravega"
+    base_url = "https://www.fravega.com"
+    category_path = (
+        "autos-motos-y-otros/accesorios-para-autos-y-motos/neumaticos"
+    )
+
+    def scrape(self, sizes: list[dict[str, Any]]) -> ScrapeResult:
+        result = ScrapeResult()
+        seen: set[str] = set()
+        offset = 0
+        catalog_total: Optional[int] = None
+
+        while True:
+            url = (
+                f"{self.base_url.rstrip('/')}/api/catalog_system/pub/products/search/"
+                f"{self.category_path}?_from={offset}&_to={offset + PAGE_SIZE - 1}"
+            )
+            try:
+                resp = self.fetch_response(url)
+                if catalog_total is None:
+                    catalog_total = _resources_total(
+                        getattr(resp, "headers", {}) or {}
+                    )
+                    log.info(
+                        "Frávega categoría neumáticos: resources total=%s",
+                        catalog_total if catalog_total is not None else "?",
+                    )
+                try:
+                    data = resp.json()
+                except Exception:
+                    import json as _json
+
+                    body = resp.body
+                    if isinstance(body, bytes):
+                        data = _json.loads(body.decode("utf-8"))
+                    else:
+                        data = _json.loads(str(body))
+            except Exception as exc:  # noqa: BLE001
+                log.error("error Frávega %s: %s", url, exc)
+                result.errores += 1
+                break
+
+            if not isinstance(data, list) or not data:
+                break
+
+            for product in data:
+                try:
+                    offer = _offer_from_product(
+                        product,
+                        base_url=self.base_url,
+                        sizes=sizes,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    log.warning("parse Frávega fail: %s", exc)
+                    result.errores += 1
+                    continue
+                if not offer or offer.external_id in seen:
+                    continue
+                seen.add(offer.external_id)
+                result.offers.append(offer)
+
+            if len(data) < PAGE_SIZE:
+                break
+            offset += PAGE_SIZE
+            if catalog_total is not None and offset >= catalog_total:
+                break
+            if offset >= 2500:
+                log.warning("Frávega: tope de seguridad de paginación")
+                break
+
+        log.info(
+            "Frávega: catálogo API=%s, match seed=%s (offset final %s)",
+            catalog_total if catalog_total is not None else "?",
+            len(result.offers),
+            offset,
+        )
+        return result

@@ -1,0 +1,150 @@
+[
+  {
+    "productId": "990719689",
+    "productName": "175/65 R14 YOKOHAMA BLUEARTH ES32 82H",
+    "brand": "Yokohama",
+    "link": "https://www.fravega.com/175-65-r14-yokohama-bluearth-es32-82h-990719689/p",
+    "linkText": "175-65-r14-yokohama-bluearth-es32-82h-990719689",
+    "categories": [
+      "/Autos, Motos y Otros/Accesorios para autos y motos/",
+      "/Autos, Motos y Otros/"
+    ],
+    "items": [
+      {
+        "itemId": "990294356",
+        "sellers": [
+          {
+            "commertialOffer": {
+              "Price": 159304.0,
+              "ListPrice": 159304.0,
+              "AvailableQuantity": 1,
+              "Installments": [
+                {
+                  "InterestRate": 0.0,
+                  "NumberOfInstallments": 3,
+                  "Value": 1,
+                  "TotalValuePlusInterestRate": 1,
+                  "PaymentSystemName": "Visa",
+                  "PaymentSystemGroupName": "creditCardPaymentGroup",
+                  "Name": "Visa 3 veces sin interés"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "productId": "990616558",
+    "productName": "175/65 R14C Lanvigator Mile Max 90/88T",
+    "brand": "Lanvigator",
+    "link": "https://www.fravega.com/175-65-r14c-lanvigator-mile-max-90-88t-990616558/p",
+    "linkText": "175-65-r14c-lanvigator-mile-max-90-88t-990616558",
+    "categories": [
+      "/Autos, Motos y Otros/Accesorios para autos y motos/Neumaticos/",
+      "/Autos, Motos y Otros/Accesorios para autos y motos/",
+      "/Autos, Motos y Otros/"
+    ],
+    "items": [
+      {
+        "itemId": "990282920",
+        "sellers": [
+          {
+            "commertialOffer": {
+              "Price": 153401.0,
+              "ListPrice": 153401.0,
+              "AvailableQuantity": 10,
+              "Installments": [
+                {
+                  "InterestRate": 0.0,
+                  "NumberOfInstallments": 3,
+                  "Value": 1,
+                  "TotalValuePlusInterestRate": 1,
+                  "PaymentSystemName": "Visa",
+                  "PaymentSystemGroupName": "creditCardPaymentGroup",
+                  "Name": "Visa 3 veces sin interés"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "productId": "990461721",
+    "productName": "KIT 2 Neumáticos  175/70 R14 84T TANGO TL FATE",
+    "brand": "Rango",
+    "link": "https://www.fravega.com/kit-2-neumaticos--175-70-r14-84t-tango-tl-fate-990461721/p",
+    "linkText": "kit-2-neumaticos--175-70-r14-84t-tango-tl-fate-990461721",
+    "categories": [
+      "/Autos, Motos y Otros/Accesorios para autos y motos/Neumaticos/",
+      "/Autos, Motos y Otros/Accesorios para autos y motos/",
+      "/Autos, Motos y Otros/"
+    ],
+    "items": [
+      {
+        "itemId": "990237502",
+        "sellers": [
+          {
+            "commertialOffer": {
+              "Price": 147438.01,
+              "ListPrice": 178400.0,
+              "AvailableQuantity": 10,
+              "Installments": []
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "productId": "999",
+    "productName": "Cadenas para nieve 175/65 R14 universales",
+    "brand": "Generico",
+    "link": "https://www.fravega.com/cadenas/p",
+    "categories": [
+      "/Autos, Motos y Otros/Accesorios para autos y motos/Neumaticos/"
+    ],
+    "items": [
+      {
+        "itemId": "999",
+        "sellers": [
+          {
+            "commertialOffer": {
+              "Price": 50000,
+              "ListPrice": 50000,
+              "AvailableQuantity": 2,
+              "Installments": []
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "productId": "998",
+    "productName": "Neumático Fate 175/65 R14 AR-410 82T",
+    "brand": "Fate",
+    "link": "https://www.fravega.com/sin-precio/p",
+    "categories": [
+      "/Autos, Motos y Otros/Accesorios para autos y motos/Neumaticos/"
+    ],
+    "items": [
+      {
+        "itemId": "998",
+        "sellers": [
+          {
+            "commertialOffer": {
+              "Price": 0,
+              "ListPrice": 0,
+              "AvailableQuantity": 0,
+              "Installments": []
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

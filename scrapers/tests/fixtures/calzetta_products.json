@@ -1,0 +1,83 @@
+[
+  {
+    "id": 1001,
+    "name": "CONTINENTAL ContiPremiumContact 5 205/55R16 91V",
+    "permalink": "https://calzetta.com.ar/producto/continental-205-55r16/",
+    "prices": {
+      "price": "250000",
+      "regular_price": "280000",
+      "sale_price": "250000",
+      "currency_minor_unit": 0
+    },
+    "brands": [
+      {
+        "name": "CONTINENTAL"
+      }
+    ],
+    "is_in_stock": true
+  },
+  {
+    "id": 1002,
+    "name": "Kit 4 MICHELIN Primacy 4 175/65R14 82H",
+    "permalink": "https://calzetta.com.ar/producto/kit-michelin-175-65r14/",
+    "prices": {
+      "price": "480000",
+      "regular_price": "480000",
+      "sale_price": "480000",
+      "currency_minor_unit": 0
+    },
+    "brands": [
+      {
+        "name": "MICHELIN"
+      }
+    ],
+    "is_in_stock": true
+  },
+  {
+    "id": 1003,
+    "name": "FATE AR-410 185/65R15 88H",
+    "permalink": "https://calzetta.com.ar/producto/fate-185-65r15/",
+    "prices": {
+      "price": "145000",
+      "regular_price": "145000",
+      "sale_price": "145000",
+      "currency_minor_unit": 0
+    },
+    "brands": [
+      {
+        "name": "FATE"
+      }
+    ],
+    "is_in_stock": true
+  },
+  {
+    "id": 1004,
+    "name": "Cadenas para nieve 205/55 R16",
+    "permalink": "https://calzetta.com.ar/producto/cadenas/",
+    "prices": {
+      "price": "80000",
+      "regular_price": "80000",
+      "sale_price": "80000",
+      "currency_minor_unit": 0
+    },
+    "brands": [],
+    "is_in_stock": true
+  },
+  {
+    "id": 1005,
+    "name": "OVATION VI-682 195/55R15 85V",
+    "permalink": "https://calzetta.com.ar/producto/ovation/",
+    "prices": {
+      "price": "",
+      "regular_price": "",
+      "sale_price": "",
+      "currency_minor_unit": 0
+    },
+    "brands": [
+      {
+        "name": "OVATION"
+      }
+    ],
+    "is_in_stock": true
+  }
+]

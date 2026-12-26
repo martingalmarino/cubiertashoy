@@ -48,6 +48,27 @@ const STORES = [
     plataforma: "html" as const,
   },
   {
+    slug: "fravega",
+    nombre: "Frávega",
+    url: "https://www.fravega.com",
+    logoUrl: "/logos/fravega.png",
+    plataforma: "vtex" as const,
+  },
+  {
+    slug: "neumater",
+    nombre: "Neumater",
+    url: "https://neumater.com.ar",
+    logoUrl: "/logos/neumater.svg",
+    plataforma: "woocommerce" as const,
+  },
+  {
+    slug: "calzetta",
+    nombre: "Calzetta",
+    url: "https://calzetta.com.ar",
+    logoUrl: "/logos/calzetta.svg",
+    plataforma: "woocommerce" as const,
+  },
+  {
     slug: "mercadolibre",
     nombre: "Mercado Libre",
     url: "https://www.mercadolibre.com.ar",
