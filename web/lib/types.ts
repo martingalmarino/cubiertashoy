@@ -29,8 +29,18 @@ export type Oferta = {
   ejemplo: boolean;
   /** Título crudo de la tienda (para filtrar accesorios). */
   tituloOriginal?: string;
-  /** Unidades del paquete en origen (kits). Precio ya suele venir por unidad. */
+  /**
+   * Unidades del paquete en origen (kits). Los scrapers ya guardan precio
+   * unitario; este campo es metadata para dedupe / variantes.
+   */
   unidadesPorPaquete?: number;
+  /**
+   * Unidades reales del paquete en DB (no se usa para re-dividir precios).
+   * Sirve para preferir la publicación unitaria frente al kit en conteos SEO.
+   */
+  kitUnits?: number;
+  /** false = sin stock en el último snapshot. null/undefined = desconocido. */
+  enStock?: boolean | null;
 };
 
 export type HistorialPunto = {

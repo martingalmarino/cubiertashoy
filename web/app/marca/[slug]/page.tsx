@@ -15,6 +15,7 @@ import {
   isExampleData,
 } from "@/lib/data";
 import { marcaCopyVars } from "@/lib/content-stats";
+import { formatARS } from "@/lib/format";
 import {
   isMarcaIndexable,
   robotsIfNotIndexable,
@@ -23,7 +24,6 @@ import {
   displayMarcaNombre,
   displayModeloNombre,
 } from "@/lib/marca-nombre";
-import { formatARS } from "@/lib/format";
 import { faqPageJsonLd, resolveSeoCopy } from "@/lib/seo-copy";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
 
@@ -236,7 +236,8 @@ export default async function MarcaPage({ params }: PageProps) {
                   key={modelo}
                   className="rounded-full border border-borde bg-fondo px-3 py-1.5 text-sm text-tinta-700"
                 >
-                  {displayModeloNombre(marca.nombre, modelo) || modelo}
+                  {displayModeloNombre(marca.nombre, modelo) ||
+                    displayMarcaNombre(modelo)}
                 </li>
               ))}
             </ul>

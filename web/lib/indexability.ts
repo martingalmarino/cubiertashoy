@@ -1,6 +1,10 @@
 /**
  * Reglas de indexabilidad compartidas entre páginas (robots) y sitemap.
  * Una sola fuente de verdad: si la página emite noindex, no entra al sitemap.
+ *
+ * El conteo que se pasa a estas funciones debe ser el deduplicado
+ * (`offersForAggregate`: en stock + una oferta por producto, unidad preferida).
+ * No usar el bruto de filas (unidad+kit cuentan doble y mete thin pages al sitemap).
  */
 
 /** Mínimo de ofertas reales para indexar marca / medida+marca / rodado / cuotas. */

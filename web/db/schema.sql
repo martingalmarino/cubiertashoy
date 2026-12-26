@@ -85,10 +85,11 @@ SELECT
 FROM price_snapshots ps
 JOIN products p ON p.id = ps.product_id
 WHERE p.activo = TRUE
+  AND COALESCE(ps.en_stock, TRUE) = TRUE
   AND NOT (
-    COALESCE(p.titulo_original, '') ~* '(^|[^[:alnum:]])(cadena|cadenas|snow[[:space:]]*chain|kit[[:space:]]+de[[:space:]]+cadenas?|juego[[:space:]]+de[[:space:]]+cadenas?|cadenas?[[:space:]]+para[[:space:]]+nieve|nieve[[:space:]]+y[[:space:]]+barro|cadena[[:space:]]+nieve)([^[:alnum:]]|$)'
-    OR COALESCE(p.modelo, '') ~* '(^|[^[:alnum:]])(cadena|cadenas|snow[[:space:]]*chain|kit[[:space:]]+de[[:space:]]+cadenas?|juego[[:space:]]+de[[:space:]]+cadenas?|cadenas?[[:space:]]+para[[:space:]]+nieve|nieve[[:space:]]+y[[:space:]]+barro|cadena[[:space:]]+nieve)([^[:alnum:]]|$)'
-    OR COALESCE(p.marca, '') ~* '(^|[^[:alnum:]])(cadena|cadenas|snow[[:space:]]*chain|kit[[:space:]]+de[[:space:]]+cadenas?|juego[[:space:]]+de[[:space:]]+cadenas?|cadenas?[[:space:]]+para[[:space:]]+nieve|nieve[[:space:]]+y[[:space:]]+barro|cadena[[:space:]]+nieve)([^[:alnum:]]|$)'
+    COALESCE(p.titulo_original, '') ~* '(^|[^[:alnum:]])(cadena|cadenas|snow[[:space:]]*chain|kit[[:space:]]+de[[:space:]]+cadenas?|juego[[:space:]]+de[[:space:]]+cadenas?|cadenas?[[:space:]]+para[[:space:]]+nieve|nieve[[:space:]]+y[[:space:]]+barro|cadena[[:space:]]+nieve|llantas?[[:space:]]+aleaci[oó]n|^llanta|c[aá]maras?)([^[:alnum:]]|$)'
+    OR COALESCE(p.modelo, '') ~* '(^|[^[:alnum:]])(cadena|cadenas|snow[[:space:]]*chain|kit[[:space:]]+de[[:space:]]+cadenas?|juego[[:space:]]+de[[:space:]]+cadenas?|cadenas?[[:space:]]+para[[:space:]]+nieve|nieve[[:space:]]+y[[:space:]]+barro|cadena[[:space:]]+nieve|llantas?[[:space:]]+aleaci[oó]n|^llanta|c[aá]maras?)([^[:alnum:]]|$)'
+    OR COALESCE(p.marca, '') ~* '(^|[^[:alnum:]])(cadena|cadenas|snow[[:space:]]*chain|kit[[:space:]]+de[[:space:]]+cadenas?|juego[[:space:]]+de[[:space:]]+cadenas?|cadenas?[[:space:]]+para[[:space:]]+nieve|nieve[[:space:]]+y[[:space:]]+barro|cadena[[:space:]]+nieve|llantas?[[:space:]]+aleaci[oó]n|^llanta|c[aá]maras?)([^[:alnum:]]|$)'
   )
 GROUP BY p.size_id, (ps.captured_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date;
 

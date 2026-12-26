@@ -38,6 +38,7 @@ import {
   isMedidaIndexable,
   robotsIfNotIndexable,
 } from "@/lib/indexability";
+import { offersForAggregate } from "@/lib/oferta-tire";
 import {
   faqPageJsonLd,
   resolveSeoCopy,
@@ -97,7 +98,8 @@ export async function generateMetadata({
     getOfertas(slug),
     fechaCopyParaMedida(slug),
   ]);
-  const desde = ofertas[0]?.precioEfectivo;
+  const agg = offersForAggregate(ofertas);
+  const desde = agg[0]?.precioEfectivo;
   const desdeLabel = desde != null ? formatARS(desde) : null;
   const rawCopy = getMedidaCopy(slug);
   const resolvedCopy = rawCopy
@@ -125,7 +127,7 @@ export async function generateMetadata({
       ? `Neumáticos ${medida.label}: desde ${desdeLabel} por unidad en ${resumen.tiendasCount} tiendas. También buscadas como cubiertas ${medida.label}.`
       : `Compará precios de neumáticos ${medida.label} en Argentina. También buscadas como cubiertas ${medida.label}.`);
 
-  const indexable = isMedidaIndexable(ofertas.length);
+  const indexable = isMedidaIndexable(agg.length);
 
   return {
     title: { absolute: title },
@@ -159,7 +161,8 @@ export default async function MedidaPage({ params }: PageProps) {
   const parecidas = getMedidasParecidas(slug);
   const autos = getAutosPorMedida(slug);
   const marcas = await getMarcasEnMedida(slug);
-  const cheapest = ofertas[0] ?? null;
+  const agg = offersForAggregate(ofertas);
+  const cheapest = agg[0] ?? null;
   const ejemplo = isExampleData(ofertas);
   const pageUrl = `${base}/medida/${medida.slug}`;
   const hist90 = historial.slice(-90);
@@ -224,9 +227,9 @@ export default async function MedidaPage({ params }: PageProps) {
             priceCurrency: "ARS",
             lowPrice: String(cheapest.precioEfectivo),
             highPrice: String(
-              Math.max(...ofertas.map((o) => o.precioEfectivo))
+              Math.max(...agg.map((o) => o.precioEfectivo))
             ),
-            offerCount: ofertas.length,
+            offerCount: agg.length,
             availability: "https://schema.org/InStock",
             url: pageUrl,
           },

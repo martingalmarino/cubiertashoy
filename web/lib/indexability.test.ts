@@ -9,6 +9,7 @@ import {
   MIN_INDEXABLE_OFFERS,
   robotsIfNotIndexable,
 } from "./indexability.ts";
+import { offersForAggregate } from "./oferta-tire.ts";
 
 describe("indexability", () => {
   it("medida: indexable solo con ≥1 oferta", () => {
@@ -51,6 +52,16 @@ describe("indexability", () => {
       { name: "rodado ok", count: 3, indexable: isRodadoIndexable(3) },
       { name: "marca thin", count: 2, indexable: isMarcaIndexable(2) },
       { name: "marca ok", count: 3, indexable: isMarcaIndexable(3) },
+      {
+        name: "medida+marca thin",
+        count: 2,
+        indexable: isMedidaMarcaIndexable(2),
+      },
+      {
+        name: "medida+marca ok",
+        count: 3,
+        indexable: isMedidaMarcaIndexable(3),
+      },
     ];
     for (const c of cases) {
       const robots = robotsIfNotIndexable(c.indexable);
@@ -60,5 +71,53 @@ describe("indexability", () => {
         assert.equal(robots, undefined, c.name);
       }
     }
+  });
+
+  it("medida+marca: el umbral usa conteo deduplicado (unidad, no kit)", () => {
+    // 3 filas brutas (unidad + 2 kits) → 1 oferta dedupe → no indexable.
+    const raw = [
+      {
+        marca: "Fate",
+        modelo: "AR-550",
+        precioEfectivo: 100_000,
+        precioTarjeta: 100_000,
+        enStock: true,
+        tiendaId: "fravega",
+        medidaSlug: "175-65-r14",
+        unidadesPorPaquete: 1,
+        kitUnits: 1,
+      },
+      {
+        marca: "Fate",
+        modelo: "Kit 2 AR-550",
+        precioEfectivo: 95_000,
+        precioTarjeta: 95_000,
+        enStock: true,
+        tiendaId: "fravega",
+        medidaSlug: "175-65-r14",
+        unidadesPorPaquete: 1,
+        kitUnits: 2,
+      },
+      {
+        marca: "Fate",
+        modelo: "Kit 4 AR-550",
+        precioEfectivo: 90_000,
+        precioTarjeta: 90_000,
+        enStock: true,
+        tiendaId: "fravega",
+        medidaSlug: "175-65-r14",
+        unidadesPorPaquete: 1,
+        kitUnits: 4,
+      },
+    ];
+    assert.equal(raw.length, 3);
+    const deduped = offersForAggregate(raw);
+    assert.equal(deduped.length, 1);
+    assert.equal(isMedidaMarcaIndexable(raw.length), true);
+    assert.equal(isMedidaMarcaIndexable(deduped.length), false);
+    assert.deepEqual(robotsIfNotIndexable(isMedidaMarcaIndexable(deduped.length)), {
+      index: false,
+      follow: true,
+    });
   });
 });
