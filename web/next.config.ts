@@ -19,6 +19,17 @@ const nextConfig: NextConfig = {
         destination: "https://www.precioneumaticos.com.ar/:path*",
         permanent: true,
       },
+      // permanent: true → 308 en Next.js (preserva método; equivalente SEO a 301)
+      {
+        source: "/para-gomerias",
+        destination: "/",
+        permanent: true,
+      },
+      {
+        source: "/para-gomerias/",
+        destination: "/",
+        permanent: true,
+      },
     ];
   },
 };
