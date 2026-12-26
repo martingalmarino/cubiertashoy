@@ -7,6 +7,7 @@ import { MedidaBadge } from "@/components/MedidaBadge";
 import { PriceCard } from "@/components/PriceCard";
 import { PricesSourceBanner } from "@/components/PricesSourceBanner";
 import { StoreTable } from "@/components/StoreTable";
+import { getRodadoSeoCopy } from "@/content/rodados";
 import {
   getIndexableMedidaMarcaPairs,
   getMarcaCatalog,
@@ -156,12 +157,18 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
                 Más de {nombre}
               </Link>
             ) : null}
-            <Link
-              href={`/rodado/${medida.rodado}`}
-              className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm font-medium text-tinta-700 hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600"
-            >
-              Rodado R{medida.rodado}
-            </Link>
+            {getRodadoSeoCopy(medida.rodado) ? (
+              <Link
+                href={`/rodado/${medida.rodado}`}
+                className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm font-medium text-tinta-700 hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600"
+              >
+                Rodado R{medida.rodado}
+              </Link>
+            ) : (
+              <span className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm font-medium text-tinta-700">
+                Rodado R{medida.rodado}
+              </span>
+            )}
           </div>
         </header>
 

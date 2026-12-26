@@ -7,6 +7,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { SeoCopyFaqAnswer } from "@/components/SeoCopyFaqAnswer";
 import { getMedidaFaqItems } from "@/lib/faq-medida";
 
 type FaqItem = { q: string; a: string };
@@ -31,7 +32,7 @@ export function MedidaFaq({ medidaLabel, items }: MedidaFaqProps) {
             />
           </AccordionTrigger>
           <AccordionContent className="pb-4 text-tinta-500">
-            <p>{item.a}</p>
+            <SeoCopyFaqAnswer text={item.a} />
           </AccordionContent>
         </AccordionItem>
       ))}

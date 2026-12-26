@@ -46,7 +46,7 @@ const MARCA_DISPLAY: Record<string, string> = {
   wanli: "Wanli",
   "west-lake": "West Lake",
   windforce: "Windforce",
-  xbri: "XBRI",
+  xbri: "Xbri",
   yokohama: "Yokohama",
 };
 
@@ -76,4 +76,41 @@ export function displayMarcaNombre(
     return titleCaseMarca(raw);
   }
   return raw;
+}
+
+/**
+ * Modelo para UI: saca el prefijo de marca duplicado
+ * (ej. marca Xbri + modelo "XBRI Premium" → "Premium").
+ */
+export function displayModeloNombre(
+  marcaOrSlug: string,
+  modelo: string
+): string {
+  const raw = modelo.trim();
+  if (!raw) return raw;
+  const marcaNombre = displayMarcaNombre(marcaOrSlug);
+  const prefixes = [...new Set([marcaNombre, marcaOrSlug].filter(Boolean))];
+  for (const prefix of prefixes) {
+    const re = new RegExp(
+      `^${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+`,
+      "i"
+    );
+    if (re.test(raw)) {
+      const stripped = raw.replace(re, "").trim();
+      if (stripped) return stripped;
+    }
+  }
+  // Modelo que es solo la marca en otro casing → vacío no; devolver tal cual
+  if (marcaToSlug(raw) === marcaToSlug(marcaOrSlug)) return "";
+  return raw;
+}
+
+/** "Xbri Premium" sin "Xbri XBRI". */
+export function displayMarcaModelo(
+  marcaOrSlug: string,
+  modelo: string
+): string {
+  const marca = displayMarcaNombre(marcaOrSlug);
+  const mod = displayModeloNombre(marcaOrSlug, modelo);
+  return mod ? `${marca} ${mod}` : marca;
 }

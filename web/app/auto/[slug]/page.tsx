@@ -12,8 +12,12 @@ import { PricesSourceBanner } from "@/components/PricesSourceBanner";
 import { SeoCopyArticle } from "@/components/SeoCopyArticle";
 import { AutoVersionPicker } from "@/components/AutoVersionPicker";
 import { getAutoCopy } from "@/content/autos";
+import { ONIX_VERSIONES } from "@/content/onix-versiones";
+import { getOtrosAutos } from "@/content/otros-autos";
 import localidadesJson from "@/data/localidades.json";
 import {
+  getLastSnapshotAt,
+  getLastSnapshotByMedida,
   getMedida,
   getOfertas,
   getPrecioDesde,
@@ -23,9 +27,12 @@ import {
   pickDefaultVehicleSize,
 } from "@/lib/data";
 import { autoSeo } from "@/lib/auto-seo";
+import { fechaActualizacionCopy } from "@/lib/fecha-copy";
 import { formatARS } from "@/lib/format";
 import { faqPageJsonLd, resolveSeoCopy } from "@/lib/seo-copy";
 import { getSiteUrl } from "@/lib/site";
+
+const FECHA_FALLBACK = new Date("2026-12-25T15:00:00.000Z");
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -108,12 +115,21 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
     ).values(),
   ];
 
+  const [byMedida, lastSnap] = await Promise.all([
+    getLastSnapshotByMedida(),
+    getLastSnapshotAt(),
+  ]);
+  const fechaCopy = fechaActualizacionCopy(
+    byMedida.get(selected.medidaSlug) ?? lastSnap ?? FECHA_FALLBACK
+  );
   const rawCopy = getAutoCopy(slug);
   const copy = rawCopy
     ? resolveSeoCopy(rawCopy, {
         precio_min: desde != null ? formatARS(desde) : null,
+        fecha_actualizacion: fechaCopy,
       })
     : null;
+  const otrosAutos = getOtrosAutos(slug);
 
   const faqs = copy?.faqs?.length
     ? copy.faqs
@@ -211,6 +227,23 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
               </Link>
             </div>
           </div>
+          <p className="mt-4 text-sm text-tinta-500">
+            Confirmá la medida en el flanco:{" "}
+            <Link
+              href="/guias/como-leer-la-medida-de-la-cubierta"
+              className="font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600"
+            >
+              cómo leer la medida de la cubierta
+            </Link>
+            . Si el dibujo está bajo, mirá{" "}
+            <Link
+              href="/guias/cuando-cambiar-las-cubiertas"
+              className="font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600"
+            >
+              cuándo cambiar las cubiertas
+            </Link>
+            .
+          </p>
         </section>
 
         {top3.length > 0 ? (
@@ -235,6 +268,48 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
         )}
 
         {copy ? <SeoCopyArticle copy={copy} /> : null}
+
+        {slug === "chevrolet-onix" ? (
+          <section className="mt-10 max-w-3xl" aria-labelledby="onix-versiones">
+            <h2
+              id="onix-versiones"
+              className="text-xl font-semibold tracking-[-0.02em] text-tinta-900"
+            >
+              Medida de cubiertas del Onix por versión
+            </h2>
+            <div className="mt-4 overflow-x-auto rounded-xl border border-borde bg-superficie">
+              <table className="w-full min-w-[280px] text-left text-sm">
+                <thead className="border-b border-borde bg-fondo text-tinta-500">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">Versión</th>
+                    <th className="px-4 py-3 font-medium">Medida</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ONIX_VERSIONES.map((row) => (
+                    <tr
+                      key={row.version}
+                      className="border-b border-borde last:border-0"
+                    >
+                      <td className="px-4 py-3 text-tinta-800">{row.version}</td>
+                      <td className="px-4 py-3">
+                        <Link
+                          href={`/medida/${row.medidaSlug}`}
+                          className="font-mono tabular-nums text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600"
+                        >
+                          {row.medidaLabel}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-sm text-tinta-500">
+              Confirmá la medida en el flanco: puede cambiar según generación.
+            </p>
+          </section>
+        ) : null}
 
         <div className="mt-10">
           <LeadForm
@@ -263,6 +338,29 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
                     {!s.original ? (
                       <span className="ml-2 text-xs text-tinta-500">alt.</span>
                     ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {otrosAutos.length > 0 ? (
+          <section className="mt-12" aria-labelledby="otros-autos">
+            <h2
+              id="otros-autos"
+              className="text-xl font-semibold tracking-[-0.02em] text-tinta-900"
+            >
+              Otros autos
+            </h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {otrosAutos.map((a) => (
+                <li key={a.href}>
+                  <Link
+                    href={a.href}
+                    className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm text-tinta-800 transition-colors hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600"
+                  >
+                    {a.label}
                   </Link>
                 </li>
               ))}

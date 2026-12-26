@@ -9,7 +9,10 @@ import { StoreLogo } from "@/components/StoreLogo";
 import { trackClickTienda } from "@/lib/analytics";
 import { formatARS } from "@/lib/format";
 import { isKitOffer, kitLabel, kitUnitsFromTitle } from "@/lib/kit";
-import { displayMarcaNombre } from "@/lib/marca-nombre";
+import {
+  displayMarcaModelo,
+  displayMarcaNombre,
+} from "@/lib/marca-nombre";
 import { outboundHref, outboundRel } from "@/lib/outbound";
 import { cn } from "@/lib/utils";
 import type { OfertaEnriquecida } from "@/lib/types";
@@ -365,9 +368,9 @@ export function StoreTable({ ofertas }: StoreTableProps) {
                     <td className="min-w-0 px-3 py-2.5 align-middle text-tinta-900">
                       <p
                         className="truncate font-medium"
-                        title={`${displayMarcaNombre(o.marca)} ${o.modelo}`}
+                        title={displayMarcaModelo(o.marca, o.modelo)}
                       >
-                        {displayMarcaNombre(o.marca)} {o.modelo}
+                        {displayMarcaModelo(o.marca, o.modelo)}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {barata ? (

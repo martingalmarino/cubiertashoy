@@ -1,5 +1,16 @@
 const AUTO_TITLE_MAX = 60;
 
+/** Modelos / labels con artículo femenino en la meta. */
+const FEMENINOS = new Set([
+  "chevrolet-s10",
+  "chevrolet-spin",
+  "citroen-berlingo",
+  "ford-ecosport",
+  "ford-ranger",
+  "toyota-hilux",
+  "volkswagen-amarok",
+]);
+
 /** Title /auto: sin sufijo de marca del sitio; sin marca del auto (salvo Peugeot 208). */
 export function autoTitle(input: {
   slug: string;
@@ -28,17 +39,36 @@ export function autoH1(label: string, medidaLabel: string): string {
 }
 
 export function autoDescription(input: {
+  slug: string;
   label: string;
   medidaLabel: string;
   rodado: number | null;
   desdeLabel: string | null;
 }): string {
-  const rodadoBit =
-    input.rodado != null ? ` (rodado ${input.rodado})` : "";
-  if (input.desdeLabel != null) {
-    return `El ${input.label} usa habitualmente cubiertas ${input.medidaLabel}${rodadoBit}. Desde ${input.desdeLabel} por unidad. Compará tiendas y confirmá la medida en el flanco.`;
+  const desde =
+    input.desdeLabel != null
+      ? ` Desde ${input.desdeLabel} por unidad.`
+      : "";
+
+  if (input.slug === "fiat-cronos") {
+    return `El Cronos 1.3 usa 185/65 R15 y el 1.8, 205/55 R16.${desde} Compará tiendas y confirmá la medida en el flanco.`;
   }
-  return `El ${input.label} usa habitualmente cubiertas ${input.medidaLabel}${rodadoBit}. Compará tiendas y confirmá la medida en el flanco.`;
+  if (input.slug === "peugeot-208") {
+    return `El Peugeot 208 Allure y Feline usa 195/55 R16.${desde} Compará tiendas y confirmá la medida en el flanco.`;
+  }
+  if (input.slug === "chevrolet-onix") {
+    return `El Onix Joy usa 185/70 R14; el LT, 185/65 R15; el LTZ, 195/55 R16.${
+      input.desdeLabel != null
+        ? ` Precios desde ${input.desdeLabel} por unidad.`
+        : ""
+    } Confirmá la medida en el flanco.`;
+  }
+
+  const art = FEMENINOS.has(input.slug) ? "La" : "El";
+  if (input.desdeLabel != null) {
+    return `${art} ${input.label} usa habitualmente cubiertas ${input.medidaLabel}. Desde ${input.desdeLabel} por unidad. Compará tiendas y confirmá la medida en el flanco.`;
+  }
+  return `${art} ${input.label} usa habitualmente cubiertas ${input.medidaLabel}. Compará tiendas y confirmá la medida en el flanco.`;
 }
 
 export function autoSeo(input: {

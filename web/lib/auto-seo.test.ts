@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { formatARS } from "./format.ts";
-import { autoH1, autoTitle } from "./auto-seo.ts";
+import { autoDescription, autoH1, autoTitle } from "./auto-seo.ts";
 
 describe("autoTitle", () => {
   it("Gol Trend sin sufijo ni marca del auto, ≤60", () => {
@@ -66,5 +66,43 @@ describe("autoH1", () => {
       autoH1("Citroën Berlingo", "175/65 R14"),
       "Cubiertas para Citroën Berlingo: medida 175/65 R14"
     );
+  });
+});
+
+describe("autoDescription", () => {
+  it("Cronos variante", () => {
+    const d = autoDescription({
+      slug: "fiat-cronos",
+      label: "Fiat Cronos",
+      medidaLabel: "185/65 R15",
+      rodado: 15,
+      desdeLabel: formatARS(107_200),
+    });
+    assert.match(d, /Cronos 1\.3/);
+    assert.ok(d.length <= 160, `largo ${d.length}`);
+  });
+
+  it("Onix unificada", () => {
+    const d = autoDescription({
+      slug: "chevrolet-onix",
+      label: "Chevrolet Onix",
+      medidaLabel: "185/70 R14",
+      rodado: 14,
+      desdeLabel: formatARS(75_600),
+    });
+    assert.match(d, /Joy/);
+    assert.match(d, /LTZ/);
+    assert.ok(d.length <= 160, `largo ${d.length}`);
+  });
+
+  it("femenino La S10", () => {
+    const d = autoDescription({
+      slug: "chevrolet-s10",
+      label: "Chevrolet S10",
+      medidaLabel: "245/65 R17",
+      rodado: 17,
+      desdeLabel: formatARS(90_000),
+    });
+    assert.match(d, /^La Chevrolet S10/);
   });
 });

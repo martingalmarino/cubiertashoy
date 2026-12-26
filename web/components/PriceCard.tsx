@@ -6,7 +6,7 @@ import { DiscountBadge } from "@/components/DiscountBadge";
 import { StoreLogo } from "@/components/StoreLogo";
 import { trackClickTienda } from "@/lib/analytics";
 import { formatARS } from "@/lib/format";
-import { displayMarcaNombre } from "@/lib/marca-nombre";
+import { displayMarcaModelo } from "@/lib/marca-nombre";
 import { outboundHref, outboundRel } from "@/lib/outbound";
 import { cn } from "@/lib/utils";
 import type { OfertaEnriquecida } from "@/lib/types";
@@ -43,7 +43,7 @@ export function PriceCard({ oferta, destacada }: PriceCardProps) {
       </div>
 
       <p className="line-clamp-2 text-sm font-medium text-tinta-700">
-        {displayMarcaNombre(oferta.marca)} {oferta.modelo}
+        {displayMarcaModelo(oferta.marca, oferta.modelo)}
       </p>
 
       <div className="flex min-w-0 items-end justify-between gap-3">
