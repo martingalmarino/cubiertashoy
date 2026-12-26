@@ -49,7 +49,10 @@ function autoSeo(input: {
     desdeLabel != null
       ? `El ${input.modelo} usa habitualmente cubiertas ${input.medidaLabel}${rodadoBit}. Mirá las más baratas hoy desde ${desdeLabel} y compará tiendas. Confirmá la medida en el flanco.`
       : `El ${input.modelo} usa habitualmente cubiertas ${input.medidaLabel}${rodadoBit}. Compará tiendas en Argentina. Confirmá la medida en el flanco.`;
-  const h1 = `Cubiertas para ${input.label}: medida ${input.medidaLabel}`;
+  const h1 =
+    desdeLabel != null
+      ? `Cubiertas para ${input.label}: medida ${input.medidaLabel} desde ${desdeLabel}`
+      : `Cubiertas para ${input.label}: medida ${input.medidaLabel}`;
   return { title, description, h1 };
 }
 
