@@ -77,7 +77,7 @@ function SegmentSelect({
           <span
             aria-hidden
             className={cn(
-              "font-mono font-semibold text-tinta-400",
+              "font-mono font-semibold text-tinta-500",
               compact ? "text-sm" : "text-xl md:text-2xl",
               mobileCard && "text-xl"
             )}
@@ -99,12 +99,11 @@ function SegmentSelect({
             prefix && "ml-1",
             compact ? "min-h-8 text-sm" : "text-xl leading-none md:text-2xl",
             mobileCard && "text-xl",
-            empty || disabled
-              ? "text-tinta-400 opacity-60"
-              : "text-tinta-900 opacity-100"
+            // Vacío/disabled: tinta-500 (≥4.5:1 sobre blanco). Sin opacity baja.
+            empty || disabled ? "text-tinta-500" : "text-tinta-900"
           )}
         >
-          <option value="" disabled={false} className="text-tinta-400">
+          <option value="" disabled={false} className="text-tinta-500">
             {placeholder}
           </option>
           {options.map((opt) => (
@@ -286,7 +285,7 @@ export function MedidaSearch({
     return (
       <form onSubmit={onSubmit} className={cn("relative w-full", className)}>
         <div
-          className="flex h-10 max-w-md items-center gap-1 rounded-full border border-borde bg-white pl-3 pr-1 shadow-card focus-within:border-accion-600"
+          className="flex h-10 max-w-md items-center gap-1 rounded-full border border-tinta-500 bg-white pl-3 pr-1 shadow-card focus-within:border-accion-600"
           role="group"
           aria-label="Medida de cubierta"
         >
@@ -299,7 +298,7 @@ export function MedidaSearch({
             options={anchos}
             compact
           />
-          <span aria-hidden className="font-mono text-base text-tinta-400 opacity-60">
+          <span aria-hidden className="font-mono text-base text-tinta-500">
             /
           </span>
           <SegmentSelect
@@ -313,7 +312,7 @@ export function MedidaSearch({
             selectRef={perfilRef}
             compact
           />
-          <div className="border-l border-borde pl-1">
+          <div className="border-l border-tinta-500 pl-1">
             <SegmentSelect
               id={`rodado-${variant}`}
               label="Rodado"
@@ -520,7 +519,7 @@ export function MedidaSearch({
 
         {/* Desktop / tablet pill */}
         <div
-          className="mx-auto hidden h-16 w-full max-w-2xl items-center gap-0 rounded-full border border-borde-fuerte bg-white pl-6 pr-2 shadow-hero focus-within:border-accion-600 focus-within:ring-4 focus-within:ring-accion-600/15 sm:flex md:h-[72px]"
+          className="mx-auto hidden h-16 w-full max-w-2xl items-center gap-0 rounded-full border border-tinta-500 bg-white pl-6 pr-2 shadow-hero focus-within:border-accion-600 focus-within:ring-4 focus-within:ring-accion-600/15 sm:flex md:h-[72px]"
           role="group"
           aria-label="Medida de cubierta"
         >
@@ -534,11 +533,11 @@ export function MedidaSearch({
           />
           <span
             aria-hidden
-            className="shrink-0 px-1 pb-1 font-mono text-xl text-tinta-400 md:text-2xl"
+            className="shrink-0 px-1 pb-1 font-mono text-xl text-tinta-500 md:text-2xl"
           >
             /
           </span>
-          <div className="min-w-0 flex-1 border-l border-borde pl-3">
+          <div className="min-w-0 flex-1 border-l border-tinta-500 pl-3">
             <SegmentSelect
               id={`perfil-${variant}-d`}
               label="Perfil"
@@ -550,7 +549,7 @@ export function MedidaSearch({
               selectRef={perfilRef}
             />
           </div>
-          <div className="min-w-0 flex-1 border-l border-borde pl-3">
+          <div className="min-w-0 flex-1 border-l border-tinta-500 pl-3">
             <SegmentSelect
               id={`rodado-${variant}-d`}
               label="Rodado"
