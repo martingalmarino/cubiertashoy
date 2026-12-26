@@ -56,26 +56,33 @@ jobs:
         if: ${{ env.REVALIDATE_SECRET != '' }}
         run: |
           set -euo pipefail
-          # curl -f NO falla en 308. El host *.vercel.app redirige a www y
-          # el POST nunca llega al handler → cache stale con "success" falso.
-          CANONICAL="https://www.precioneumaticos.com.ar"
-          SITE="${SITE_URL:-$CANONICAL}"
-          SITE="${SITE%/}"
-          case "$SITE" in
-            *cubiertashoy.vercel.app*|http://localhost*|http://127.0.0.1*)
-              echo "SITE_URL='$SITE' no es el canónico; usando $CANONICAL"
-              SITE="$CANONICAL"
-              ;;
-          esac
-          echo "Revalidando $SITE/api/revalidate"
-          RESP="$(curl -sS -X POST "${SITE}/api/revalidate" \
+          # Siempre el canónico www. SITE_URL apex / *.vercel.app → 308 y el
+          # POST no llega al handler; curl -f tampoco falla en 3xx.
+          # --max-redirs 0: no seguir redirects; solo 200 + ok:true = éxito.
+          SITE="https://www.precioneumaticos.com.ar"
+          if [ -n "${SITE_URL:-}" ] && [ "${SITE_URL%/}" != "$SITE" ]; then
+            echo "SITE_URL='${SITE_URL}' ignorado; revalidando siempre $SITE"
+          fi
+          URL="${SITE}/api/revalidate"
+          echo "Revalidando $URL"
+          HTTP_CODE="$(curl -sS -o /tmp/revalidate-body.json -w '%{http_code}' \
+            --max-redirs 0 \
+            -X POST "$URL" \
             -H "x-revalidate-secret: ${REVALIDATE_SECRET}" \
             -H "Content-Type: application/json" \
-            -d '{}' \
-            -w "\nHTTP_CODE:%{http_code}\n")"
-          echo "$RESP"
-          echo "$RESP" | grep -q 'HTTP_CODE:200'
-          echo "$RESP" | grep -q '"ok":\s*true'
+            -d '{}')" || true
+          BODY="$(cat /tmp/revalidate-body.json 2>/dev/null || true)"
+          echo "HTTP $HTTP_CODE"
+          echo "$BODY"
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::Revalidate falló: HTTP $HTTP_CODE (esperado 200). No se siguieron redirects. URL=$URL"
+            exit 1
+          fi
+          if ! echo "$BODY" | grep -q '"ok"[[:space:]]*:[[:space:]]*true'; then
+            echo "::error::Revalidate HTTP 200 pero body sin ok:true. URL=$URL"
+            exit 1
+          fi
+          echo "Revalidate OK"
 
       - name: Health checks
         working-directory: scrapers
