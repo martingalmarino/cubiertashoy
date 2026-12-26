@@ -8,6 +8,7 @@ from typing import Any, Optional
 
 from base import OfferRow, ScrapeResult, Scraper, absolutize, extract_modelo, unit_price
 from filters import is_tire_title
+from fravega_urls import fravega_pdp_url, resolve_slugs_by_sku_codes
 from marcas import resolve_marca
 from offers_util import drop_inflated_kits
 from parser import matches_size, parse_titulo
@@ -209,8 +210,11 @@ class FravegaScraper(Scraper):
       1. FRAVEGA_API_BASE (override)
       2. www.fravega.com
       3. fravega.vtexcommercestable.com.br (mismo catálogo, otro edge)
-    Las URLs de producto siguen apuntando a www (base_url).
-    Si ambos fallan: configurar secret SCRAPER_HTTP_PROXY.
+
+    URLs de ficha: el storefront ya no es VTEX. Formato canónico
+    `/p/{slug}-{itemId}/` (slug del GraphQL shopping; itemId ≠ productId).
+    Si falla el resolve, se deja la URL VTEX (rota) y se cuenta error.
+    Si ambos hosts fallan: secret SCRAPER_HTTP_PROXY.
     """
 
     store_slug = "fravega"
@@ -239,9 +243,33 @@ class FravegaScraper(Scraper):
                 out.append(h)
         return out
 
+    def _rewrite_pdp_urls(
+        self, offers: list[OfferRow], item_ids: dict[str, str]
+    ) -> int:
+        """Reescribe offer.url al formato /p/{slug}-{itemId}/. Devuelve fallos."""
+        codes = [item_ids[e] for e in item_ids if e]
+        if not codes:
+            return 0
+        try:
+            resolved = resolve_slugs_by_sku_codes(codes)
+        except Exception as exc:  # noqa: BLE001
+            log.error("Frávega GraphQL slugs falló: %s", exc)
+            return len(offers)
+        errors = 0
+        for offer in offers:
+            code = item_ids.get(offer.external_id)
+            info = resolved.get(code or "")
+            if not code or not info:
+                errors += 1
+                continue
+            offer.url = fravega_pdp_url(info["slug"], code)
+        return errors
+
     def scrape(self, sizes: list[dict[str, Any]]) -> ScrapeResult:
         result = ScrapeResult()
         seen: set[str] = set()
+        # external_id (productId) → itemId (sku.code del storefront)
+        item_ids: dict[str, str] = {}
         offset = 0
         catalog_total: Optional[int] = None
         api_hosts = self._api_hosts()
@@ -306,6 +334,10 @@ class FravegaScraper(Scraper):
                     continue
                 if not offer or offer.external_id in seen:
                     continue
+                items = product.get("items") or []
+                item_id = str((items[0] or {}).get("itemId") or "") if items else ""
+                if item_id:
+                    item_ids[offer.external_id] = item_id
                 seen.add(offer.external_id)
                 result.offers.append(offer)
 
@@ -320,11 +352,17 @@ class FravegaScraper(Scraper):
 
         before = len(result.offers)
         result.offers = drop_inflated_kits(result.offers)
+        # drop_inflated_kits puede sacar ofertas: filtrar item_ids
+        keep = {o.external_id for o in result.offers}
+        item_ids = {k: v for k, v in item_ids.items() if k in keep}
+        url_errors = self._rewrite_pdp_urls(result.offers, item_ids)
+        result.errores += url_errors
         log.info(
-            "Frávega: catálogo API=%s, match seed=%s (offset final %s, kits inflados −%s)",
+            "Frávega: catálogo API=%s, match seed=%s (offset final %s, kits inflados −%s, url_fail=%s)",
             catalog_total if catalog_total is not None else "?",
             len(result.offers),
             offset,
             before - len(result.offers),
+            url_errors,
         )
         return result

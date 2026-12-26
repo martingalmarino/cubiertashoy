@@ -43,6 +43,17 @@ def test_fravega_fixture_parses_tires_and_kits() -> None:
     # Precio ya normalizado a unidad
     assert kit.precio_efectivo < 120_000
 
+    # Fixtures documentan la PDP canónica (/p/{slug}-{itemId}/).
+    for p in products:
+        canon = p.get("canonicalPdp")
+        if not canon:
+            continue
+        item_id = str((p.get("items") or [{}])[0].get("itemId") or "")
+        assert item_id and canon.endswith(f"-{item_id}/")
+        assert "/p/" in canon
+        # La API VTEX sigue devolviendo /{linkText}/p (productId), no la canónica.
+        assert (p.get("link") or "").endswith("/p")
+
 
 def test_fravega_excludes_accessories() -> None:
     products = _load("fravega_products.json")
