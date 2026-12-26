@@ -144,23 +144,36 @@ def main() -> int:
             if args.stats:
                 _print_stats(slug, result.offers)
                 saved = 0
+                productos = len(result.offers)
             else:
                 saved = scraper.save(result.offers)
+                productos = saved
+            # Bug previo: estado era siempre "ok". 0 guardados o errores → error
+            # (los precios anteriores en DB se conservan; save([]) no borra).
+            estado = (
+                "ok"
+                if (result.errores == 0 and (args.stats or saved > 0))
+                else "error"
+            )
             scraper.finish_run(
                 run_id,
-                productos=saved if not args.stats else len(result.offers),
+                productos=productos,
                 errores=result.errores,
-                estado="ok" if result.errores == 0 else "ok",
+                estado=estado,
             )
             logging.info(
-                "[%s] offers=%s saved=%s errores=%s",
+                "[%s] offers=%s saved=%s errores=%s estado=%s",
                 slug,
                 len(result.offers),
                 saved,
                 result.errores,
+                estado,
             )
             if not store_dry and saved == 0:
-                logging.warning("[%s] 0 productos guardados", slug)
+                logging.warning(
+                    "[%s] 0 productos guardados — se conservan snapshots previos",
+                    slug,
+                )
         except Exception as exc:  # noqa: BLE001
             logging.exception("[%s] falló: %s", slug, exc)
             scraper.finish_run(

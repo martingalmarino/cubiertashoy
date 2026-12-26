@@ -202,23 +202,55 @@ class NaldoScraper(VtexScraper):
 
 
 class FravegaScraper(Scraper):
-    """Catálogo VTEX de neumáticos por path de categoría (≈1100 SKUs)."""
+    """Catálogo VTEX de neumáticos por path de categoría (≈1100 SKUs).
+
+    El host público (www) a veces responde 403 desde IPs de datacenter
+    (GitHub Actions). Orden de API:
+      1. FRAVEGA_API_BASE (override)
+      2. www.fravega.com
+      3. fravega.vtexcommercestable.com.br (mismo catálogo, otro edge)
+    Las URLs de producto siguen apuntando a www (base_url).
+    Si ambos fallan: configurar secret SCRAPER_HTTP_PROXY.
+    """
 
     store_slug = "fravega"
     base_url = "https://www.fravega.com"
     category_path = (
         "autos-motos-y-otros/accesorios-para-autos-y-motos/neumaticos"
     )
+    _vtex_fallback_host = "https://fravega.vtexcommercestable.com.br"
+
+    def _api_hosts(self) -> list[str]:
+        import os
+
+        override = (os.environ.get("FRAVEGA_API_BASE") or "").strip().rstrip("/")
+        hosts: list[str] = []
+        if override:
+            hosts.append(override)
+        hosts.append(self.base_url.rstrip("/"))
+        if self._vtex_fallback_host not in hosts:
+            hosts.append(self._vtex_fallback_host)
+        # unique preserve order
+        seen: set[str] = set()
+        out: list[str] = []
+        for h in hosts:
+            if h not in seen:
+                seen.add(h)
+                out.append(h)
+        return out
 
     def scrape(self, sizes: list[dict[str, Any]]) -> ScrapeResult:
         result = ScrapeResult()
         seen: set[str] = set()
         offset = 0
         catalog_total: Optional[int] = None
+        api_hosts = self._api_hosts()
+        api_host = api_hosts[0]
+        host_idx = 0
 
         while True:
             url = (
-                f"{self.base_url.rstrip('/')}/api/catalog_system/pub/products/search/"
+                f"{api_host}/api/catalog_system/pub/products/search/"
                 f"{self.category_path}?_from={offset}&_to={offset + PAGE_SIZE - 1}"
             )
             try:
@@ -228,7 +260,8 @@ class FravegaScraper(Scraper):
                         getattr(resp, "headers", {}) or {}
                     )
                     log.info(
-                        "Frávega categoría neumáticos: resources total=%s",
+                        "Frávega categoría neumáticos: host=%s resources total=%s",
+                        api_host,
                         catalog_total if catalog_total is not None else "?",
                     )
                 try:
@@ -242,6 +275,17 @@ class FravegaScraper(Scraper):
                     else:
                         data = _json.loads(str(body))
             except Exception as exc:  # noqa: BLE001
+                # 403/WAF en el host actual → probar el siguiente (sin perder página).
+                if host_idx + 1 < len(api_hosts) and offset == 0:
+                    host_idx += 1
+                    api_host = api_hosts[host_idx]
+                    log.warning(
+                        "Frávega host falló (%s); reintento con %s — %s",
+                        api_hosts[host_idx - 1],
+                        api_host,
+                        exc,
+                    )
+                    continue
                 log.error("error Frávega %s: %s", url, exc)
                 result.errores += 1
                 break

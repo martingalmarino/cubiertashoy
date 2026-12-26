@@ -2,9 +2,12 @@
 """
 Health checks post-scrape.
 Falla (exit 1) y alerta si:
-  - una tienda devolvió 0 productos en la última corrida
+  - una tienda devolvió 0 productos / estado error en la última corrida
   - productos de una tienda cayeron >50% vs la corrida anterior
-  - la mediana de una medida cambió >50% vs el día anterior
+Saltos de mediana >50% en 1 día:
+  - hard si no hay tiendas nuevas recientes
+  - soft (log/webhook, exit 0) si alguna tienda tuvo su primera
+    corrida con productos>0 en las últimas NEW_STORE_WINDOW_HOURS
 """
 
 from __future__ import annotations
@@ -30,12 +33,17 @@ log = logging.getLogger("scrapers.health")
 
 DROP_RATIO = 0.5
 MEDIAN_CHANGE_RATIO = 0.5
+# Primera corrida exitosa de una tienda en esta ventana → saltos de mediana
+# se consideran "entrada de tienda nueva" (no fallan el job solos).
+NEW_STORE_WINDOW_HOURS = 48
 
 
 @dataclass
 class Finding:
     code: str
     message: str
+    # Si True, el finding alerta pero no hace fallar el exit code por sí solo.
+    soft: bool = False
 
 
 def _latest_runs(cur) -> list[tuple]:
@@ -66,6 +74,24 @@ def _latest_runs(cur) -> list[tuple]:
     return cur.fetchall()
 
 
+def _stores_with_recent_first_success(cur) -> list[str]:
+    """Slugs cuya primera corrida con productos>0 fue en las últimas N horas."""
+    cur.execute(
+        """
+        SELECT s.slug
+        FROM stores s
+        JOIN scrape_runs sr ON sr.store_id = s.id
+        WHERE s.activo = TRUE
+          AND sr.productos > 0
+          AND sr.estado IN ('ok', 'error')
+        GROUP BY s.slug
+        HAVING MIN(sr.started_at) > NOW() - make_interval(hours => %s)
+        """,
+        (NEW_STORE_WINDOW_HOURS,),
+    )
+    return [r[0] for r in cur.fetchall()]
+
+
 def check_store_runs(cur) -> list[Finding]:
     findings: list[Finding] = []
     rows = _latest_runs(cur)
@@ -88,14 +114,22 @@ def check_store_runs(cur) -> list[Finding]:
             continue
         latest = next(r for r in runs if r[0] == 1)
         _, productos, estado, run_id, _ = latest
+        prev = next((r for r in runs if r[0] == 2), None)
         if productos == 0 or estado == "error":
+            # Si había corrida buena previa, aclarar que la UI sigue con snapshots viejos.
+            keep_note = ""
+            if prev and prev[1] > 0:
+                keep_note = (
+                    f" (se conservan ~{prev[1]} del run #{prev[3]}; "
+                    "save vacío no borra precios)"
+                )
             findings.append(
                 Finding(
                     "zero_products",
-                    f"[{slug}] última corrida #{run_id} → {productos} productos (estado={estado})",
+                    f"[{slug}] última corrida #{run_id} → {productos} productos "
+                    f"(estado={estado}){keep_note}",
                 )
             )
-        prev = next((r for r in runs if r[0] == 2), None)
         if prev and prev[1] > 0:
             prev_n = prev[1]
             if productos < prev_n * (1 - DROP_RATIO):
@@ -111,6 +145,13 @@ def check_store_runs(cur) -> list[Finding]:
 
 def check_median_swings(cur) -> list[Finding]:
     findings: list[Finding] = []
+    new_stores = _stores_with_recent_first_success(cur)
+    new_note = (
+        f" (posible entrada de tienda nueva: {', '.join(new_stores)})"
+        if new_stores
+        else ""
+    )
+    soft = bool(new_stores)
     cur.execute(
         """
         WITH today AS (
@@ -138,10 +179,13 @@ def check_median_swings(cur) -> list[Finding]:
     )
     for slug, hoy, ayer in cur.fetchall():
         change = 100 * (hoy - ayer) / ayer
+        code = "median_swing_new_store" if soft else "median_swing"
         findings.append(
             Finding(
-                "median_swing",
-                f"[{slug}] mediana ${ayer:,} → ${hoy:,} ({change:+.0f}% en 1 día)",
+                code,
+                f"[{slug}] mediana ${ayer:,} → ${hoy:,} ({change:+.0f}% en 1 día)"
+                f"{new_note}",
+                soft=soft,
             )
         )
     return findings
@@ -261,11 +305,23 @@ def main() -> int:
         log.info("health OK")
         return 0
 
+    hard = [f for f in findings if not f.soft]
+    soft = [f for f in findings if f.soft]
     for f in findings:
-        log.error("%s: %s", f.code, f.message)
+        level = logging.WARNING if f.soft else logging.ERROR
+        log.log(level, "%s: %s", f.code, f.message)
     notify_webhook(findings)
-    create_github_issue(findings)
-    return 1
+    # Issue solo si hay fallos duros (tienda en 0 / drop). Saltos por tienda
+    # nueva se documentan en el webhook/log sin tumbar el job.
+    if hard:
+        create_github_issue(hard)
+        return 1
+    if soft:
+        log.warning(
+            "health: solo hallazgos soft (%s) — exit 0",
+            len(soft),
+        )
+    return 0
 
 
 if __name__ == "__main__":
