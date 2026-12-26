@@ -23,7 +23,7 @@ const MES_ES = [
   "diciembre",
 ] as const;
 
-/** "diciembre de 2026" para el informe. */
-export function mesInformeLabel(d = new Date()): string {
+/** "diciembre de 2026" para el informe. Requiere fecha explícita (no `new Date()` en prerender). */
+export function mesInformeLabel(d: Date): string {
   return `${MES_ES[d.getMonth()]} de ${d.getFullYear()}`;
 }

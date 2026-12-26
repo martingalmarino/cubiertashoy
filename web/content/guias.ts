@@ -1,5 +1,5 @@
 /** Guías P1 + revisión SEO. */
-import type { SeoCopyEntry, SeoCopyFaq, SeoCopySection } from '@/lib/seo-copy';
+import type { SeoCopyEntry } from '@/lib/seo-copy';
 
 export type GuiaEntry = SeoCopyEntry & {
   requiresOrigenClassification?: boolean;

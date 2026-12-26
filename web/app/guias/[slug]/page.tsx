@@ -100,7 +100,7 @@ export default async function GuiaPage({ params }: PageProps) {
   // Sin clasificación de origen: ocultar tabla de chinas y usar alt.
   const hasOrigenClassification = false;
   let secciones = copy.secciones;
-  let faqs = copy.faqs;
+  const faqs = copy.faqs;
   if (guia.requiresOrigenClassification && !hasOrigenClassification) {
     secciones = secciones.map((s) => {
       if (s.title.toLowerCase().includes("cuánto más baratas")) {
@@ -138,7 +138,7 @@ export default async function GuiaPage({ params }: PageProps) {
     headline: copy.h1,
     url: pageUrl,
     datePublished: guia.datePublished,
-    dateModified: new Date().toISOString().slice(0, 10),
+    dateModified: guia.datePublished,
     description: copy.metaDescription,
   });
 

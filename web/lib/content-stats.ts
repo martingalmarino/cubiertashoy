@@ -3,6 +3,7 @@ import {
   getActiveStoresCount,
   getAllOfertas,
   getIndexableMarcas,
+  getLastSnapshotAt,
   getMarcaCatalog,
   getMedida,
   getMedidas,
@@ -140,16 +141,19 @@ export async function getCuotasPorMedida(
 }
 
 export async function getInformeStats() {
-  const [all, stores, marcas, cuotas] = await Promise.all([
+  const [all, stores, marcas, cuotas, lastSnap] = await Promise.all([
     getAllOfertas(),
     getActiveStores(),
     getIndexableMarcas(),
     getOfertasConCuotas(),
+    getLastSnapshotAt(),
   ]);
   const horas =
     all.length > 0
       ? Math.min(...all.map((o) => o.actualizadoHaceHoras))
       : null;
+  // Mes del informe = último snapshot (estable en prerender; evita `new Date()`).
+  const mesRef = lastSnap ?? new Date("2026-12-25T12:00:00.000Z");
 
   const medidaRows = [];
   for (const slug of INFORME_MEDIDAS) {
@@ -230,7 +234,7 @@ export async function getInformeStats() {
   }
 
   return {
-    mesInforme: mesInformeLabel(),
+    mesInforme: mesInformeLabel(mesRef),
     fecha: fechaActualizacionCopy(horas),
     nTiendas: stores.length,
     listaTiendas: stores.map((s) => s.nombre).join(", "),

@@ -90,7 +90,7 @@ export default async function InformePreciosPage() {
     headline: h1,
     url: pageUrl,
     datePublished: raw.datePublished,
-    dateModified: new Date().toISOString().slice(0, 10),
+    dateModified: raw.datePublished,
     description: resolveTemplate(raw.metaDescription, vars),
   });
 
