@@ -15,7 +15,9 @@ fs.mkdirSync(out, { recursive: true });
 
 const VIEWPORTS = [
   { name: "360", width: 360, height: 800, compactVisible: false },
-  { name: "768", width: 768, height: 900, compactVisible: true },
+  // Compacto del header desde lg (1024+): a md se pisaba con el menú.
+  { name: "768", width: 768, height: 900, compactVisible: false },
+  { name: "1024", width: 1024, height: 900, compactVisible: true },
   { name: "1280", width: 1280, height: 900, compactVisible: true },
 ];
 
@@ -89,8 +91,10 @@ function fieldsDiff(start, target) {
 }
 
 async function headerGroup(page) {
+  // Usar banner del site: la página /medida también tiene un <header> de contenido.
   return page
-    .locator('header [aria-label="Medida de cubierta"]')
+    .getByRole("banner")
+    .locator('[aria-label="Medida de cubierta"]')
     .locator("visible=true")
     .first();
 }
@@ -133,7 +137,7 @@ async function readHeader(page) {
   return out;
 }
 
-async function gotoStart(page, startPath) {
+async function gotoStart(page, startPath, { expectCompact = true } = {}) {
   let lastErr;
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
@@ -153,9 +157,18 @@ async function gotoStart(page, startPath) {
         timeout: 15000,
       });
       await page.waitForSelector("h1", { timeout: 20000 });
-      // En /medida el compacto suele verse en md+ sin scroll
+      // En /medida el compacto se ve desde lg; un poco de scroll no estorba.
       await page.evaluate(() => window.scrollTo(0, 200));
-      await page.waitForTimeout(150);
+      if (expectCompact) {
+        await page
+          .getByRole("banner")
+          .locator('[aria-label="Medida de cubierta"]')
+          .locator("visible=true")
+          .first()
+          .waitFor({ state: "visible", timeout: 15000 });
+      } else {
+        await page.waitForTimeout(150);
+      }
       return;
     } catch (err) {
       lastErr = err;
@@ -178,7 +191,8 @@ async function gotoStart(page, startPath) {
 
 async function clickHeaderSubmit(page) {
   const btn = page
-    .locator("header form button[type='submit']")
+    .getByRole("banner")
+    .locator("form button[type='submit']")
     .locator("visible=true")
     .first();
   await btn.click({ timeout: 10000 });
@@ -186,7 +200,7 @@ async function clickHeaderSubmit(page) {
 
 async function runCase(page, browser, viewport, start, steps, meta, target) {
   const urlBefore = `${base}${start.path}`;
-  await gotoStart(page, start.path);
+  await gotoStart(page, start.path, { expectCompact: true });
 
   // Precarga
   const preload = await readHeader(page);
@@ -366,11 +380,11 @@ function buildCases(start, { fullCombinatorial }) {
 
 async function captureShot(page, browser, viewportName) {
   if (!(browser === "chromium" && viewportName === "1280") &&
-      !(browser === "firefox" && viewportName === "768") &&
+      !(browser === "firefox" && viewportName === "1024") &&
       !(browser === "webkit" && viewportName === "1280")) {
     return;
   }
-  await gotoStart(page, "/medida/205-55-r16");
+  await gotoStart(page, "/medida/205-55-r16", { expectCompact: true });
   // Cambiar a 185/60/15 sin navegar (orden rodado→ancho→perfil)
   await selectInHeader(page, "Rodado", 15);
   await selectInHeader(page, "Ancho", 185);
@@ -413,7 +427,7 @@ for (const { name, launcher } of BROWSERS) {
         viewport: vp.name,
         caso: "compact-visibility",
         screen: "",
-        result: "skip: header compacto oculto <md",
+        result: "skip: header compacto oculto <lg",
         ok: "OK",
       });
       await page.close();
@@ -474,7 +488,7 @@ try {
     recordVideo: { dir: out, size: { width: 1280, height: 900 } },
   });
   const page = await context.newPage();
-  await gotoStart(page, "/medida/205-55-r16");
+  await gotoStart(page, "/medida/205-55-r16", { expectCompact: true });
   await selectInHeader(page, "Rodado", 15);
   await selectInHeader(page, "Ancho", 185);
   await selectInHeader(page, "Perfil", 60);
@@ -483,7 +497,7 @@ try {
   await page.waitForURL("**/medida/185-60-r15", { timeout: 10000 });
   await page.waitForTimeout(500);
 
-  await gotoStart(page, "/medida/175-65-r14");
+  await gotoStart(page, "/medida/175-65-r14", { expectCompact: true });
   await selectInHeader(page, "Rodado", 17);
   assert.ok(page.url().includes("175-65-r14"), "no nav al cambiar solo rodado");
   await selectInHeader(page, "Ancho", 225);

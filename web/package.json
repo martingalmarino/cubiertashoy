@@ -10,6 +10,7 @@
     "test": "tsx --test 'lib/**/*.test.ts'",
     "test:medida-search": "node scripts/medida-search-playwright.mjs",
     "test:medida-search-compact": "node scripts/medida-search-compact-playwright.mjs",
+    "test:layout-fit": "node scripts/layout-fit-playwright.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

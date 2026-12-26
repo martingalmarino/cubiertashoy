@@ -359,7 +359,10 @@ export default async function MedidaPage({ params }: PageProps) {
             </div>
 
             {/* Tabla de tiendas */}
-            <section className="my-10" aria-labelledby="cubiertas-tiendas">
+            <section
+              className="my-10 min-w-0"
+              aria-labelledby="cubiertas-tiendas"
+            >
               <h2
                 id="cubiertas-tiendas"
                 className="mb-4 font-heading text-xl font-bold tracking-[-0.025em] text-tinta-900 md:text-2xl"

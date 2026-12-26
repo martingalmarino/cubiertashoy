@@ -266,8 +266,12 @@ export function StoreTable({ ofertas }: StoreTableProps) {
         ))}
       </ul>
 
-      <div className="hidden overflow-x-auto rounded-[20px] border border-borde bg-superficie shadow-card md:block">
-        <table className="w-full min-w-[52rem] border-collapse text-sm">
+      {/*
+        Contener el min-width de la tabla acá: sin min-w-0/max-w-full el
+        documento hace scroll horizontal entre ~768 y ~820.
+      */}
+      <div className="hidden w-full max-w-full min-w-0 overflow-x-auto overscroll-x-contain rounded-[20px] border border-borde bg-superficie shadow-card md:block">
+        <table className="w-full min-w-[40rem] border-collapse text-sm lg:min-w-[52rem]">
           <thead>
             <tr className="border-b border-borde bg-fondo text-left text-[11px] uppercase tracking-[0.08em] text-tinta-500">
               <th scope="col" className="px-4 py-3 align-middle font-medium">

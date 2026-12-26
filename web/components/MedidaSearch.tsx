@@ -114,12 +114,19 @@ function SegmentSelect({
           name={id}
           value={empty ? "" : String(value)}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter en <select> no envía el form por defecto: igualar al botón.
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
+          }}
           disabled={disabled}
           aria-invalid={invalid || undefined}
           className={cn(
             "min-w-0 flex-1 appearance-none bg-transparent font-mono font-semibold tabular-nums",
             "focus-visible:outline-none disabled:cursor-not-allowed",
             prefix && "ml-1",
+            // Compacto solo se muestra desde lg: keep look desktop (#48) con target usable.
             compact ? "min-h-8 min-w-[2.5rem] text-sm" : "text-xl leading-none md:text-2xl",
             mobileCard && "text-xl",
             // Vacío/disabled: tinta-500 (≥4.5:1 sobre blanco). Sin opacity baja.
@@ -402,7 +409,8 @@ export function MedidaSearch({
             : "cursor-not-allowed bg-accion-600/50",
         isHero &&
           "h-12 w-full px-5 text-sm sm:ml-2 sm:h-12 sm:w-auto md:h-14 md:px-6",
-        isCompact && "ml-1 h-8 shrink-0 gap-1 px-2.5 text-xs",
+        // Compacto visible desde lg: mismo look que #48 (ícono+texto, h-8).
+        isCompact && "ml-1 h-8 min-h-8 shrink-0 gap-1 px-2.5 text-xs",
         pulse && slugCompleto && "ring-2 ring-ambar-500 ring-offset-2"
       )}
     >
@@ -419,7 +427,7 @@ export function MedidaSearch({
         className={cn("relative w-full", className)}
       >
         <div
-          className="flex h-10 max-w-md items-center gap-1 rounded-full border border-tinta-500 bg-white pl-3 pr-1 shadow-card focus-within:border-accion-600"
+          className="flex h-10 max-w-md items-center gap-1 overflow-hidden rounded-full border border-tinta-500 bg-white pl-3 pr-1 shadow-card focus-within:border-accion-600"
           role="group"
           aria-label="Medida de cubierta"
         >
