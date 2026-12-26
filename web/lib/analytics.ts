@@ -43,19 +43,3 @@ export function trackBusquedaMedida(medida: string, origen?: string) {
   track("busqueda_medida", clean({ medida, origen: origen ?? "search" }));
 }
 
-export function trackLeadEnviado(props: {
-  medida: string;
-  localidad: string;
-  cantidad: number;
-  estado: string;
-}) {
-  track(
-    "lead_enviado",
-    clean({
-      medida: props.medida,
-      localidad: props.localidad,
-      cantidad: props.cantidad,
-      estado: props.estado,
-    })
-  );
-}

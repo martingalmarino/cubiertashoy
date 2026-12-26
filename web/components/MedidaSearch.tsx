@@ -1,12 +1,19 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { trackBusquedaMedida } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
-import { parseMedida, toSlug } from "@/lib/medida";
+import { parseMedida } from "@/lib/medida";
+import {
+  applyMedidaFieldChange,
+  resolveMedidaSlug,
+  selectableOptionsForField,
+  type MedidaSearchField,
+  type MedidaSearchState,
+} from "@/lib/medida-search";
 import type { Medida } from "@/lib/types";
 
 type VehicleOption = {
@@ -31,7 +38,6 @@ type SegmentProps = {
   disabled?: boolean;
   onChange: (v: string) => void;
   options: number[];
-  selectRef?: React.RefObject<HTMLSelectElement | null>;
   compact?: boolean;
   mobileCard?: boolean;
   /** Prefijo visual (ej. R en Rodado). No cambia el value. */
@@ -46,7 +52,6 @@ function SegmentSelect({
   disabled,
   onChange,
   options,
-  selectRef,
   compact,
   mobileCard,
   prefix,
@@ -88,7 +93,6 @@ function SegmentSelect({
         <select
           id={id}
           name={id}
-          ref={selectRef}
           value={empty ? "" : String(value)}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
@@ -117,6 +121,19 @@ function SegmentSelect({
   );
 }
 
+function focusVisibleSelect(idPrefix: string) {
+  requestAnimationFrame(() => {
+    const nodes = document.querySelectorAll<HTMLSelectElement>(
+      `select[id^="${idPrefix}"]`
+    );
+    for (const el of nodes) {
+      if (el.getClientRects().length === 0) continue;
+      el.focus();
+      break;
+    }
+  });
+}
+
 export function MedidaSearch({
   medidas,
   vehicles = [],
@@ -127,8 +144,6 @@ export function MedidaSearch({
   const pathname = usePathname();
   const [, startTransition] = useTransition();
   const reduce = useReducedMotion();
-  const perfilRef = useRef<HTMLSelectElement>(null);
-  const rodadoRef = useRef<HTMLSelectElement>(null);
 
   const pathMedida = useMemo(() => {
     const match = pathname?.match(/^\/medida\/([^/]+)/);
@@ -140,9 +155,12 @@ export function MedidaSearch({
   }, [pathname, medidas]);
 
   // En compact, Header remonta con key=pathname para precargar /medida/[slug].
-  const [ancho, setAncho] = useState<number | "">(pathMedida?.ancho ?? "");
-  const [perfil, setPerfil] = useState<number | "">(pathMedida?.perfil ?? "");
-  const [rodado, setRodado] = useState<number | "">(pathMedida?.rodado ?? "");
+  const [state, setState] = useState<MedidaSearchState>({
+    ancho: pathMedida?.ancho ?? "",
+    perfil: pathMedida?.perfil ?? "",
+    rodado: pathMedida?.rodado ?? "",
+  });
+  const { ancho, perfil, rodado } = state;
   const [mode, setMode] = useState<"medida" | "auto">("medida");
   const [pulse, setPulse] = useState(false);
   const [hintIncomplete, setHintIncomplete] = useState(false);
@@ -151,34 +169,21 @@ export function MedidaSearch({
   const [modeloSlug, setModeloSlug] = useState("");
 
   const anchos = useMemo(
-    () => [...new Set(medidas.map((m) => m.ancho))].sort((a, b) => a - b),
-    [medidas]
+    () => selectableOptionsForField("ancho", state, medidas),
+    [medidas, state]
   );
 
-  const perfiles = useMemo(() => {
-    if (ancho === "") return [];
-    return [
-      ...new Set(
-        medidas.filter((m) => m.ancho === ancho).map((m) => m.perfil)
-      ),
-    ].sort((a, b) => a - b);
-  }, [medidas, ancho]);
+  const perfiles = useMemo(
+    () => selectableOptionsForField("perfil", state, medidas),
+    [medidas, state]
+  );
 
-  const rodados = useMemo(() => {
-    if (ancho === "" || perfil === "") return [];
-    return [
-      ...new Set(
-        medidas
-          .filter((m) => m.ancho === ancho && m.perfil === perfil)
-          .map((m) => m.rodado)
-      ),
-    ].sort((a, b) => a - b);
-  }, [medidas, ancho, perfil]);
+  const rodados = useMemo(
+    () => selectableOptionsForField("rodado", state, medidas),
+    [medidas, state]
+  );
 
-  const slugCompleto =
-    ancho !== "" && perfil !== "" && rodado !== ""
-      ? toSlug(ancho, perfil, rodado)
-      : null;
+  const slugCompleto = resolveMedidaSlug(state, medidas);
 
   function goToMedida(slug: string) {
     if (pathname === `/medida/${slug}`) return;
@@ -188,33 +193,38 @@ export function MedidaSearch({
     });
   }
 
-  function onAnchoChange(value: string) {
-    const next = value === "" ? "" : Number(value);
-    setAncho(next);
-    setPerfil("");
-    setRodado("");
+  function onFieldChange(field: MedidaSearchField, value: string) {
+    const next = applyMedidaFieldChange(state, field, value, medidas);
+    setState(next);
     setHintIncomplete(false);
-    if (next !== "") requestAnimationFrame(() => perfilRef.current?.focus());
+
+    const slug = resolveMedidaSlug(next, medidas);
+    if (slug) {
+      setPulse(true);
+      window.setTimeout(() => setPulse(false), 400);
+      if (variant === "compact") {
+        goToMedida(slug);
+        return;
+      }
+    }
+
+    // Enfocar el primer campo vacío visible (sin forzar cascada rígida).
+    if (value === "") return;
+    if (next.perfil === "") focusVisibleSelect(`perfil-${variant}`);
+    else if (next.rodado === "") focusVisibleSelect(`rodado-${variant}`);
+    else if (next.ancho === "") focusVisibleSelect(`ancho-${variant}`);
+  }
+
+  function onAnchoChange(value: string) {
+    onFieldChange("ancho", value);
   }
 
   function onPerfilChange(value: string) {
-    const next = value === "" ? "" : Number(value);
-    setPerfil(next);
-    setRodado("");
-    setHintIncomplete(false);
-    if (next !== "") requestAnimationFrame(() => rodadoRef.current?.focus());
+    onFieldChange("perfil", value);
   }
 
   function onRodadoChange(value: string) {
-    const next = value === "" ? "" : Number(value);
-    setRodado(next);
-    setHintIncomplete(false);
-    if (next === "" || ancho === "" || perfil === "") return;
-    setPulse(true);
-    window.setTimeout(() => setPulse(false), 400);
-    if (variant === "compact") {
-      goToMedida(toSlug(ancho, perfil, next));
-    }
+    onFieldChange("rodado", value);
   }
 
   const isCompact = variant === "compact";
@@ -306,10 +316,8 @@ export function MedidaSearch({
             label="Perfil"
             value={perfil}
             placeholder="65"
-            disabled={ancho === ""}
             onChange={onPerfilChange}
             options={perfiles}
-            selectRef={perfilRef}
             compact
           />
           <div className="border-l border-tinta-500 pl-1">
@@ -318,10 +326,8 @@ export function MedidaSearch({
               label="Rodado"
               value={rodado}
               placeholder="14"
-              disabled={perfil === ""}
               onChange={onRodadoChange}
               options={rodados}
-              selectRef={rodadoRef}
               compact
               prefix="R"
             />
@@ -495,10 +501,8 @@ export function MedidaSearch({
               label="Perfil"
               value={perfil}
               placeholder="65"
-              disabled={ancho === ""}
               onChange={onPerfilChange}
               options={perfiles}
-              selectRef={perfilRef}
               mobileCard
             />
             <SegmentSelect
@@ -506,10 +510,8 @@ export function MedidaSearch({
               label="Rodado"
               value={rodado}
               placeholder="14"
-              disabled={perfil === ""}
               onChange={onRodadoChange}
               options={rodados}
-              selectRef={rodadoRef}
               mobileCard
               prefix="R"
             />
@@ -543,10 +545,8 @@ export function MedidaSearch({
               label="Perfil"
               value={perfil}
               placeholder="65"
-              disabled={ancho === ""}
               onChange={onPerfilChange}
               options={perfiles}
-              selectRef={perfilRef}
             />
           </div>
           <div className="min-w-0 flex-1 border-l border-tinta-500 pl-3">
@@ -555,10 +555,8 @@ export function MedidaSearch({
               label="Rodado"
               value={rodado}
               placeholder="14"
-              disabled={perfil === ""}
               onChange={onRodadoChange}
               options={rodados}
-              selectRef={rodadoRef}
               prefix="R"
             />
           </div>

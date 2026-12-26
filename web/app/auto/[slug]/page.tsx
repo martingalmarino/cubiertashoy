@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { LeadForm } from "@/components/LeadForm";
 import { MedidaBadge } from "@/components/MedidaBadge";
 import { MedidaFaq } from "@/components/MedidaFaq";
 import { PriceCard } from "@/components/PriceCard";
@@ -14,7 +13,6 @@ import { AutoVersionPicker } from "@/components/AutoVersionPicker";
 import { getAutoCopy } from "@/content/autos";
 import { ONIX_VERSIONES } from "@/content/onix-versiones";
 import { getOtrosAutos } from "@/content/otros-autos";
-import localidadesJson from "@/data/localidades.json";
 import {
   getLastSnapshotAt,
   getLastSnapshotByMedida,
@@ -310,14 +308,6 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
             </p>
           </section>
         ) : null}
-
-        <div className="mt-10">
-          <LeadForm
-            medidaSlug={selected.medidaSlug}
-            medidaLabel={selected.medidaLabel}
-            localidades={localidadesJson.localidades}
-          />
-        </div>
 
         {otherSizes.length > 0 ? (
           <section className="mt-12" aria-labelledby="otras">
