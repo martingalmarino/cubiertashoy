@@ -24,6 +24,10 @@ jobs:
       SITE_URL: ${{ secrets.SITE_URL }}
       REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
       ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+      # Opcional: proxy residencial si Frávega/Cloudflare bloquea IPs de Actions.
+      SCRAPER_HTTP_PROXY: ${{ secrets.SCRAPER_HTTP_PROXY }}
+      HTTPS_PROXY: ${{ secrets.SCRAPER_HTTP_PROXY }}
+      HTTP_PROXY: ${{ secrets.SCRAPER_HTTP_PROXY }}
       PYTHONUNBUFFERED: "1"
 
     steps:
@@ -49,14 +53,36 @@ jobs:
         run: python refresh_stats.py
 
       - name: Revalidate site
-        if: ${{ env.SITE_URL != '' && env.REVALIDATE_SECRET != '' }}
+        if: ${{ env.REVALIDATE_SECRET != '' }}
         run: |
           set -euo pipefail
-          SITE="${SITE_URL%/}"
-          curl -fsS -X POST "${SITE}/api/revalidate" \
+          # Siempre el canónico www. SITE_URL apex / *.vercel.app → 308 y el
+          # POST no llega al handler; curl -f tampoco falla en 3xx.
+          # --max-redirs 0: no seguir redirects; solo 200 + ok:true = éxito.
+          SITE="https://www.precioneumaticos.com.ar"
+          if [ -n "${SITE_URL:-}" ] && [ "${SITE_URL%/}" != "$SITE" ]; then
+            echo "SITE_URL='${SITE_URL}' ignorado; revalidando siempre $SITE"
+          fi
+          URL="${SITE}/api/revalidate"
+          echo "Revalidando $URL"
+          HTTP_CODE="$(curl -sS -o /tmp/revalidate-body.json -w '%{http_code}' \
+            --max-redirs 0 \
+            -X POST "$URL" \
             -H "x-revalidate-secret: ${REVALIDATE_SECRET}" \
             -H "Content-Type: application/json" \
-            -d '{}'
+            -d '{}')" || true
+          BODY="$(cat /tmp/revalidate-body.json 2>/dev/null || true)"
+          echo "HTTP $HTTP_CODE"
+          echo "$BODY"
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::Revalidate falló: HTTP $HTTP_CODE (esperado 200). No se siguieron redirects. URL=$URL"
+            exit 1
+          fi
+          if ! echo "$BODY" | grep -q '"ok"[[:space:]]*:[[:space:]]*true'; then
+            echo "::error::Revalidate HTTP 200 pero body sin ok:true. URL=$URL"
+            exit 1
+          fi
+          echo "Revalidate OK"
 
       - name: Health checks
         working-directory: scrapers
