@@ -21,6 +21,7 @@ import {
 } from "@/lib/indexability";
 import { displayMarcaNombre } from "@/lib/marca-nombre";
 import { formatARS } from "@/lib/format";
+import { offersForAggregate } from "@/lib/oferta-tire";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
 
 type PageProps = {
@@ -39,9 +40,10 @@ export async function generateMetadata({
   if (!medida) return { title: "No encontrada", robots: { index: false, follow: false } };
 
   const ofertas = await getOfertasByMedidaAndMarca(slug, marca);
-  const indexable = isMedidaMarcaIndexable(ofertas.length);
+  const agg = offersForAggregate(ofertas);
+  const indexable = isMedidaMarcaIndexable(agg.length);
   const nombre = displayMarcaNombre(marca, ofertas[0]?.marca);
-  const desde = ofertas[0]?.precioEfectivo;
+  const desde = agg[0]?.precioEfectivo;
   const title =
     desde != null
       ? `Precio neumáticos ${nombre} ${medida.label} | desde ${formatARS(desde)} | ${SITE_NAME_SHORT}`
@@ -63,14 +65,13 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
   if (!medida) notFound();
 
   const ofertas = await getOfertasByMedidaAndMarca(slug, marca);
+  const agg = offersForAggregate(ofertas);
   const nombre = displayMarcaNombre(marca, ofertas[0]?.marca);
-  const thin = !isMedidaMarcaIndexable(ofertas.length);
+  const thin = !isMedidaMarcaIndexable(agg.length);
   const ejemplo = isExampleData(ofertas);
-  const desde = ofertas[0]?.precioEfectivo ?? null;
+  const desde = agg[0]?.precioEfectivo ?? null;
   const hasta =
-    ofertas.length > 0
-      ? Math.max(...ofertas.map((o) => o.precioEfectivo))
-      : null;
+    agg.length > 0 ? Math.max(...agg.map((o) => o.precioEfectivo)) : null;
   const base = getSiteUrl();
   const pageUrl = `${base}/medida/${slug}/${marca}`;
 
@@ -106,7 +107,7 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
             priceCurrency: "ARS",
             lowPrice: desde,
             highPrice: hasta,
-            offerCount: ofertas.length,
+            offerCount: agg.length,
           },
         }
       : null;
@@ -133,8 +134,8 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
           </h1>
           <p className="text-tinta-500">
             Cubiertas {nombre} en {medida.label}.{" "}
-            <span className="font-mono tabular-nums">{ofertas.length}</span>{" "}
-            {ofertas.length === 1 ? "oferta" : "ofertas"}
+            <span className="font-mono tabular-nums">{agg.length}</span>{" "}
+            {agg.length === 1 ? "oferta" : "ofertas"}
             {desde != null ? (
               <>
                 {" "}
@@ -177,7 +178,7 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
 
         {thin ? (
           <p className="mt-6 rounded-xl border border-borde bg-fondo px-4 py-4 text-sm text-tinta-500">
-            {ofertas.length === 0
+            {agg.length === 0
               ? `No hay ofertas recientes de ${nombre} en ${medida.label}.`
               : `Hay pocas ofertas de ${nombre} en esta medida. Mostramos lo disponible.`}
           </p>

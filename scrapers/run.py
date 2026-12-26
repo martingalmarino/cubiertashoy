@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""CLI: python run.py --store all|norauto|naldo|neumaflores|360-neumaticos|mercadolibre [--dry-run] [--medida SLUG]."""
+"""CLI: python run.py --store all|… [--dry-run] [--stats] [--medida SLUG]."""
 
 from __future__ import annotations
 
 import argparse
 import logging
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Type
 
@@ -15,15 +16,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from base import Scraper, load_env, load_sizes  # noqa: E402
 from mercadolibre import MercadoLibreScraper  # noqa: E402
 from neumaflores import NeumafloresScraper  # noqa: E402
+from parser import size_slug  # noqa: E402
 from stores import ACTIVE_STORE_SLUGS  # noqa: E402
-from vtex import NaldoScraper, NorautoScraper  # noqa: E402
-from woo import Woo360Scraper  # noqa: E402
+from vtex import FravegaScraper, NaldoScraper, NorautoScraper  # noqa: E402
+from woo import CalzettaScraper, NeumaterScraper, Woo360Scraper  # noqa: E402
 
 STORES: dict[str, Type[Scraper]] = {
     "norauto": NorautoScraper,
     "naldo": NaldoScraper,
     "neumaflores": NeumafloresScraper,
     "360-neumaticos": Woo360Scraper,
+    "fravega": FravegaScraper,
+    "neumater": NeumaterScraper,
+    "calzetta": CalzettaScraper,
     "mercadolibre": MercadoLibreScraper,
 }
 
@@ -33,17 +38,44 @@ ACTIVE_STORES: dict[str, Type[Scraper]] = {
 }
 
 
+def _print_stats(slug: str, offers: list) -> None:
+    sizes = {
+        size_slug(o.parsed.ancho, o.parsed.perfil, o.parsed.rodado) for o in offers
+    }
+    brands = Counter(o.marca for o in offers)
+    top = ", ".join(f"{b} ({n})" for b, n in brands.most_common(12))
+    all_brands = ", ".join(sorted(brands.keys()))
+    print(
+        f"STATS[{slug}] products={len(offers)} sizes={len(sizes)} "
+        f"brands={len(brands)}"
+        + (f" top=[{top}]" if top else "")
+    )
+    if all_brands:
+        print(f"STATS[{slug}] marcas=[{all_brands}]")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Scrapers CubiertasHoy")
     parser.add_argument(
         "--store",
         required=True,
-        help="all | norauto | naldo | neumaflores | 360-neumaticos | mercadolibre",
+        help=(
+            "all | norauto | naldo | neumaflores | 360-neumaticos | "
+            "fravega | neumater | calzetta | mercadolibre"
+        ),
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Imprime ofertas sin guardar en Neon",
+    )
+    parser.add_argument(
+        "--stats",
+        action="store_true",
+        help=(
+            "Dry-run de todas las medidas del seed; imprime conteos "
+            "(productos, medidas, marcas) sin escribir a la DB"
+        ),
     )
     parser.add_argument(
         "--medida",
@@ -76,30 +108,47 @@ def main() -> int:
         print(f"store desconocida: {args.store}", file=sys.stderr)
         return 2
 
-    # Dry-run sin medida → una sola (checklist: medida pedida / filtrado exacto)
+    dry_run = bool(args.dry_run or args.stats)
+
+    # Calzetta: adapter listo para stats/dry-run, nunca escribe a Neon.
+    if any(slug == "calzetta" for slug, _ in selected) and not dry_run:
+        logging.error(
+            "calzetta no puede escribir a la DB (fuera del cron / Cloudflare). "
+            "Usá --dry-run o --stats."
+        )
+        return 2
+
+    # Dry-run sin medida → una sola (checklist). --stats usa todo el seed.
     medida = args.medida
-    if args.dry_run and not medida:
+    if dry_run and not medida and not args.stats:
         medida = "175-65-r14"
 
     sizes = load_sizes(medida)
     logging.info(
-        "scraping %s size(s) → %s (dry_run=%s)",
+        "scraping %s size(s) → %s (dry_run=%s stats=%s)",
         len(sizes),
         ", ".join(s for s, _ in selected),
-        args.dry_run,
+        dry_run,
+        args.stats,
     )
 
     exit_code = 0
     for slug, cls in selected:
-        scraper = cls(dry_run=args.dry_run)
+        # calzetta nunca persiste (aunque se fuerce dry_run=False).
+        store_dry = True if slug == "calzetta" else dry_run
+        scraper = cls(dry_run=store_dry)
         run_id = None
         try:
             run_id = scraper.start_run()
             result = scraper.scrape(sizes)
-            saved = scraper.save(result.offers)
+            if args.stats:
+                _print_stats(slug, result.offers)
+                saved = 0
+            else:
+                saved = scraper.save(result.offers)
             scraper.finish_run(
                 run_id,
-                productos=saved,
+                productos=saved if not args.stats else len(result.offers),
                 errores=result.errores,
                 estado="ok" if result.errores == 0 else "ok",
             )
@@ -110,7 +159,7 @@ def main() -> int:
                 saved,
                 result.errores,
             )
-            if not args.dry_run and saved == 0:
+            if not store_dry and saved == 0:
                 logging.warning("[%s] 0 productos guardados", slug)
         except Exception as exc:  # noqa: BLE001
             logging.exception("[%s] falló: %s", slug, exc)
@@ -118,6 +167,8 @@ def main() -> int:
                 run_id, productos=0, errores=1, estado="error"
             )
             exit_code = 1
+            if args.stats:
+                print(f"STATS[{slug}] error={exc}")
 
     return exit_code
 

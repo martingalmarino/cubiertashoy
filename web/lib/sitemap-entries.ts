@@ -18,9 +18,8 @@ import { getSiteUrl } from "@/lib/site";
 export const SITEMAP_CHUNK_SIZE = 4500;
 
 /**
- * Sitemap: solo URLs indexables.
- * Las reglas viven en `lib/indexability.ts` y las usan también
- * generateMetadata de cada página (noindex ⇒ fuera del sitemap).
+ * Entradas del sitemap. Las reglas viven en `lib/indexability.ts` y las usan
+ * también las páginas (robots): si es noindex, no entra acá.
  */
 export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl();
@@ -100,14 +99,14 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.85,
     })),
-    // isMarcaIndexable
+    // Solo marcas indexables (isMarcaIndexable).
     ...marcaSlugs.map((slug) => ({
       url: `${base}/marca/${slug}`,
       lastModified: lastForMarca(slug),
       changeFrequency: "daily" as const,
       priority: 0.8,
     })),
-    // isMedidaMarcaIndexable
+    // Pares medida+marca con conteo deduplicado (isMedidaMarcaIndexable).
     ...medidaMarca.map(({ slug, marca }) => ({
       url: `${base}/medida/${slug}/${marca}`,
       lastModified: lastForMedida(slug),

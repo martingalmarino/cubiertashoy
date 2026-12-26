@@ -4,6 +4,8 @@ import {
   filterTireOfertas,
   isTireOffer,
   normalizeKitToUnitPrice,
+  offersForAggregate,
+  preferUnitOffers,
 } from "./oferta-tire.ts";
 
 describe("isTireOffer", () => {
@@ -112,5 +114,76 @@ describe("filterTireOfertas", () => {
     ]);
     assert.equal(out.length, 1);
     assert.equal(out[0]!.precioEfectivo, 150_000);
+  });
+
+  it("rechaza llanta aleación y combos", () => {
+    assert.equal(
+      isTireOffer({
+        marca: "Continental",
+        modelo: "—",
+        tituloOriginal:
+          "LLANTA ALEACION 15 FORD ECOSPORT + 205/65R15 94T POWERCONTACT 2 CONTI",
+        precioEfectivo: 1_218_951,
+        precioTarjeta: 1_218_951,
+      }),
+      false
+    );
+  });
+});
+
+describe("preferUnitOffers / offersForAggregate", () => {
+  it("cuenta una sola oferta priorizando unidad sobre kit", () => {
+    const list = [
+      {
+        tiendaId: "fravega",
+        medidaSlug: "175-65-r14",
+        marca: "Fate",
+        modelo: "AR-410",
+        kitUnits: 1,
+        unidadesPorPaquete: 1,
+        precioEfectivo: 90_000,
+        precioTarjeta: 90_000,
+        enStock: true,
+      },
+      {
+        tiendaId: "fravega",
+        medidaSlug: "175-65-r14",
+        marca: "Fate",
+        modelo: "Kit 2 AR-410",
+        kitUnits: 2,
+        unidadesPorPaquete: 1,
+        precioEfectivo: 95_000,
+        precioTarjeta: 95_000,
+        enStock: true,
+      },
+    ];
+    const out = preferUnitOffers(list);
+    assert.equal(out.length, 1);
+    assert.equal(out[0]!.kitUnits, 1);
+  });
+
+  it("excluye sin stock del aggregate", () => {
+    const out = offersForAggregate([
+      {
+        tiendaId: "a",
+        medidaSlug: "205-55-r16",
+        marca: "Fate",
+        modelo: "AR",
+        precioEfectivo: 80_000,
+        precioTarjeta: 80_000,
+        enStock: false,
+      },
+      {
+        tiendaId: "a",
+        medidaSlug: "205-55-r16",
+        marca: "Fate",
+        modelo: "AR",
+        precioEfectivo: 100_000,
+        precioTarjeta: 100_000,
+        enStock: true,
+      },
+    ]);
+    assert.equal(out.length, 1);
+    assert.equal(out[0]!.precioEfectivo, 100_000);
   });
 });

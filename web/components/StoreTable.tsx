@@ -11,7 +11,8 @@ import { formatARS } from "@/lib/format";
 import { isKitOffer, kitLabel, kitUnitsFromTitle } from "@/lib/kit";
 import {
   displayMarcaModelo,
-  displayMarcaNombre,
+  marcaToSlug,
+  uniqueMarcasForFilter,
 } from "@/lib/marca-nombre";
 import { outboundHref, outboundRel } from "@/lib/outbound";
 import { cn } from "@/lib/utils";
@@ -43,15 +44,15 @@ export function StoreTable({ ofertas }: StoreTableProps) {
     return [...map.values()].sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, "es"));
   }, [ofertas]);
 
-  const marcas = useMemo(() => {
-    const set = new Set(ofertas.map((o) => o.marca).filter(Boolean));
-    return [...set].sort((a, b) => a.localeCompare(b, "es"));
-  }, [ofertas]);
+  const marcas = useMemo(
+    () => uniqueMarcasForFilter(ofertas.map((o) => o.marca)),
+    [ofertas]
+  );
 
   const filtered = useMemo(() => {
     return ofertas.filter((o) => {
       if (tiendaId !== "todas" && o.tiendaId !== tiendaId) return false;
-      if (marca && o.marca !== marca) return false;
+      if (marca && marcaToSlug(o.marca) !== marca) return false;
       if (soloCuotas && !(o.cuotas > 0 && o.cuotasSinInteres)) return false;
       if (ocultarKits && isKitOffer(o.marca, o.modelo)) return false;
       return true;
@@ -152,8 +153,8 @@ export function StoreTable({ ofertas }: StoreTableProps) {
             >
               <option value="">Marca</option>
               {marcas.map((m) => (
-                <option key={m} value={m}>
-                  {displayMarcaNombre(m)}
+                <option key={m.slug} value={m.slug}>
+                  {m.label}
                 </option>
               ))}
             </select>

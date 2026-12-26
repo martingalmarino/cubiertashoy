@@ -8,6 +8,7 @@ import re
 from typing import Any, Optional
 
 from base import OfferRow, ScrapeResult, Scraper, extract_modelo, unit_price
+from marcas import resolve_marca
 from parser import matches_size, parse_titulo
 
 log = logging.getLogger("scrapers.neumaflores")
@@ -72,7 +73,9 @@ def _from_shopify_product(
     precio_u = unit_price(precio, unidades)
     lista_u = unit_price(lista, unidades) if lista else None
 
-    marca = (product.get("vendor") or "").strip() or "—"
+    marca = resolve_marca(product.get("vendor"), titulo)
+    if not marca:
+        return None
     modelo = extract_modelo(titulo, marca, parsed)
     handle = product.get("handle") or ""
     url = f"https://www.neumaflores.com.ar/products/{handle}" if handle else ""
