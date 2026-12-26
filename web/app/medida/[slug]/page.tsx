@@ -7,7 +7,6 @@ import { MedidaBadge } from "@/components/MedidaBadge";
 import { CheapestCard } from "@/components/CheapestCard";
 import { EmptyMedida } from "@/components/EmptyMedida";
 import { AdSlot } from "@/components/AdSlot";
-import { LeadForm } from "@/components/LeadForm";
 import { ResumenCard } from "@/components/ResumenCard";
 import { PriceHistoryChartLazy } from "@/components/PriceHistoryChartLazy";
 import { StoreTable } from "@/components/StoreTable";
@@ -17,7 +16,6 @@ import { SeoCopyArticle } from "@/components/SeoCopyArticle";
 import { JsonLd } from "@/components/JsonLd";
 import { getMedidaCopy } from "@/content/medidas";
 import { getRodadoSeoCopy } from "@/content/rodados";
-import localidadesJson from "@/data/localidades.json";
 import {
   getAutosPorMedida,
   getHistorial,
@@ -377,14 +375,6 @@ export default async function MedidaPage({ params }: PageProps) {
 
         <div className="my-10">
           <AdSlot slot="medida-mid" height={90} />
-        </div>
-
-        <div className="my-10">
-          <LeadForm
-            medidaSlug={medida.slug}
-            medidaLabel={medida.label}
-            localidades={localidadesJson.localidades}
-          />
         </div>
 
         {marcas.length > 0 && (
