@@ -3,7 +3,7 @@
  * usado para "desde", titles y AggregateOffer.lowPrice.
  */
 
-import { marcaToSlug } from "@/lib/marca-nombre";
+import { marcaToSlug } from "./marca-nombre";
 
 const ACCESSORY_RE =
   /\b(cadena|cadenas|snow\s*chain|kit\s+de\s+cadenas?|juego\s+de\s+cadenas?|cadenas?\s+para\s+nieve|nieve\s+y\s+barro|cadena\s+nieve|llantas?\s+aleaci[oó]n|aleaci[oó]n\s+(?:de\s+)?llanta|llantas?\s+de\s+aleaci[oó]n|c[aá]maras?(?:\s+de\s+aire)?)\b/i;
