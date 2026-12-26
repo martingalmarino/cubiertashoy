@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -9,10 +10,13 @@ import { cn } from "@/lib/utils";
 import { parseMedida } from "@/lib/medida";
 import {
   applyMedidaFieldChange,
+  isMedidaStateComplete,
   resolveMedidaSlug,
   selectableOptionsForField,
+  suggestNearbyMedidas,
   type MedidaSearchField,
   type MedidaSearchState,
+  type MedidaSuggestion,
 } from "@/lib/medida-search";
 import type { Medida } from "@/lib/types";
 
@@ -36,6 +40,11 @@ export const DEFAULT_MEDIDA_SEARCH: MedidaSearchState = {
   perfil: 65,
   rodado: 14,
 };
+
+type SearchHint =
+  | { kind: "incomplete" }
+  | { kind: "not-in-catalog"; suggestions: MedidaSuggestion[] }
+  | null;
 
 type SegmentProps = {
   id: string;
@@ -177,7 +186,7 @@ export function MedidaSearch({
   const { ancho, perfil, rodado } = state;
   const [mode, setMode] = useState<"medida" | "auto">("medida");
   const [pulse, setPulse] = useState(false);
-  const [hintIncomplete, setHintIncomplete] = useState(false);
+  const [hint, setHint] = useState<SearchHint>(null);
   const [marca, setMarca] = useState("");
   const [modeloQuery, setModeloQuery] = useState("");
   const [modeloSlug, setModeloSlug] = useState("");
@@ -197,7 +206,10 @@ export function MedidaSearch({
     [medidas, state]
   );
 
+  const fieldsComplete = isMedidaStateComplete(state);
   const slugCompleto = resolveMedidaSlug(state, medidas);
+  const missingFieldInvalid =
+    hint?.kind === "incomplete" || hint?.kind === "not-in-catalog";
 
   function goToMedida(slug: string) {
     if (pathname === `/medida/${slug}`) return;
@@ -207,26 +219,35 @@ export function MedidaSearch({
     });
   }
 
+  function showNotInCatalog(next: MedidaSearchState) {
+    setHint({
+      kind: "not-in-catalog",
+      suggestions: suggestNearbyMedidas(next, medidas),
+    });
+  }
+
   function onFieldChange(field: MedidaSearchField, value: string) {
     const next = applyMedidaFieldChange(state, field, value, medidas);
     setState(next);
-    setHintIncomplete(false);
 
     const slug = resolveMedidaSlug(next, medidas);
     if (slug) {
+      setHint(null);
       setPulse(true);
       window.setTimeout(() => setPulse(false), 400);
       if (variant === "compact") {
         goToMedida(slug);
-        return;
       }
+      return;
     }
 
-    // Enfocar el primer campo vacío visible (sin forzar cascada rígida).
-    if (value === "") return;
-    if (next.perfil === "") focusVisibleSelect(`perfil-${variant}`);
-    else if (next.rodado === "") focusVisibleSelect(`rodado-${variant}`);
-    else if (next.ancho === "") focusVisibleSelect(`ancho-${variant}`);
+    // Completo pero no está en el catálogo: mantener valores y avisar.
+    if (isMedidaStateComplete(next)) {
+      showNotInCatalog(next);
+      return;
+    }
+
+    setHint(null);
   }
 
   function onAnchoChange(value: string) {
@@ -246,32 +267,74 @@ export function MedidaSearch({
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!slugCompleto) {
-      setHintIncomplete(true);
+    if (slugCompleto) {
+      setHint(null);
+      goToMedida(slugCompleto);
+      return;
+    }
+
+    if (!fieldsComplete) {
+      setHint({ kind: "incomplete" });
       const missing =
         ancho === "" ? "ancho" : perfil === "" ? "perfil" : "rodado";
       focusVisibleSelect(`${missing}-${variant}`);
       return;
     }
-    setHintIncomplete(false);
-    goToMedida(slugCompleto);
+
+    // Tres campos llenos pero la combo no existe: avisar, no navegar.
+    showNotInCatalog(state);
   }
 
-  const incompleteHint = hintIncomplete ? (
-    <p
-      role="status"
-      aria-live="polite"
-      className={cn(
-        "text-xs text-tinta-500",
-        isCompact ? "absolute left-0 top-full mt-1" : "mt-2"
-      )}
-    >
-      Elegí ancho, perfil y rodado
-    </p>
-  ) : null;
+  const statusHint =
+    hint === null ? null : (
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "text-left text-xs text-tinta-500",
+          isCompact ? "absolute left-0 top-full z-20 mt-1 w-max max-w-sm" : "mt-2"
+        )}
+      >
+        {hint.kind === "incomplete" ? (
+          <p>Elegí ancho, perfil y rodado</p>
+        ) : (
+          <div className="rounded-xl border border-borde bg-superficie p-3 shadow-card">
+            <p className="text-tinta-700">
+              Esa medida no está en el catálogo
+            </p>
+            {hint.suggestions.length > 0 ? (
+              <div className="mt-2">
+                <p className="text-[11px] uppercase tracking-[0.08em] text-tinta-500">
+                  Medidas cercanas
+                </p>
+                <ul className="mt-1 flex flex-wrap gap-1.5">
+                  {hint.suggestions.map((s) => (
+                    <li key={s.slug}>
+                      <Link
+                        href={`/medida/${s.slug}`}
+                        className="inline-flex min-h-9 items-center rounded-full border border-borde bg-fondo px-3 font-mono text-xs font-semibold tabular-nums text-tinta-900 transition-colors hover:border-accion-600 hover:text-accion-700 focus-visible:ring-2 focus-visible:ring-accion-600"
+                        onClick={() => {
+                          trackBusquedaMedida(s.slug, "medida");
+                          setHint(null);
+                        }}
+                      >
+                        {s.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+    );
 
   const marcas = useMemo(
-    () => [...new Set(vehicles.map((v) => v.marca))].sort((a, b) => a.localeCompare(b, "es")),
+    () =>
+      [...new Set(vehicles.map((v) => v.marca))].sort((a, b) =>
+        a.localeCompare(b, "es")
+      ),
     [vehicles]
   );
 
@@ -298,19 +361,29 @@ export function MedidaSearch({
     });
   }
 
+  const btnTitle = slugCompleto
+    ? "Ver precios"
+    : fieldsComplete
+      ? "Esa medida no está en el catálogo"
+      : "Elegí ancho, perfil y rodado";
+
+  // aria-disabled solo si faltan campos (Playwright/AT deben poder
+  // activar el submit cuando la combo está completa pero no existe).
   const submitBtn = (
     <motion.button
       type="submit"
-      aria-disabled={!slugCompleto}
+      aria-disabled={!fieldsComplete}
       whileTap={reduce || !slugCompleto ? undefined : { scale: 0.97 }}
-      title={!slugCompleto ? "Elegí ancho, perfil y rodado" : "Ver precios"}
-      aria-label={!slugCompleto ? "Elegí ancho, perfil y rodado" : "Ver precios"}
+      title={btnTitle}
+      aria-label={btnTitle}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-full font-medium text-white shadow-sm",
         "transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2",
         slugCompleto
           ? "bg-accion-600 hover:bg-accion-700"
-          : "cursor-not-allowed bg-accion-600/50",
+          : fieldsComplete
+            ? "bg-accion-600 hover:bg-accion-700"
+            : "cursor-not-allowed bg-accion-600/50",
         isHero &&
           "h-12 w-full px-5 text-sm sm:ml-2 sm:h-12 sm:w-auto md:h-14 md:px-6",
         isCompact && "ml-1 h-8 shrink-0 gap-1 px-2.5 text-xs",
@@ -338,10 +411,10 @@ export function MedidaSearch({
             id={`ancho-${variant}`}
             label="Ancho"
             value={ancho}
-            placeholder="175"
+            placeholder="Ancho"
             onChange={onAnchoChange}
             options={anchos}
-            invalid={hintIncomplete && ancho === ""}
+            invalid={missingFieldInvalid && (ancho === "" || hint?.kind === "not-in-catalog")}
             compact
           />
           <span aria-hidden className="font-mono text-base text-tinta-500">
@@ -351,10 +424,10 @@ export function MedidaSearch({
             id={`perfil-${variant}`}
             label="Perfil"
             value={perfil}
-            placeholder="65"
+            placeholder="Perfil"
             onChange={onPerfilChange}
             options={perfiles}
-            invalid={hintIncomplete && perfil === ""}
+            invalid={missingFieldInvalid && (perfil === "" || hint?.kind === "not-in-catalog")}
             compact
           />
           <div className="border-l border-tinta-500 pl-1">
@@ -362,17 +435,17 @@ export function MedidaSearch({
               id={`rodado-${variant}`}
               label="Rodado"
               value={rodado}
-              placeholder="14"
+              placeholder="Rodado"
               onChange={onRodadoChange}
               options={rodados}
-              invalid={hintIncomplete && rodado === ""}
+              invalid={missingFieldInvalid && (rodado === "" || hint?.kind === "not-in-catalog")}
               compact
               prefix="R"
             />
           </div>
           {submitBtn}
         </div>
-        {incompleteHint}
+        {statusHint}
       </form>
     );
   }
@@ -512,107 +585,125 @@ export function MedidaSearch({
       {mode === "auto" ? autoForm : null}
 
       {mode === "medida" ? (
-      <>
-      <form onSubmit={onSubmit} noValidate className="mt-4 w-full">
-        {/* Mobile card */}
-        <div className="rounded-2xl border border-borde-fuerte bg-superficie p-4 shadow-hero sm:hidden">
-          <div
-            className="grid grid-cols-3 gap-2"
-            role="group"
-            aria-label="Medida de cubierta"
-          >
-            <SegmentSelect
-              id={`ancho-${variant}-m`}
-              label="Ancho"
-              value={ancho}
-              placeholder="175"
-              onChange={onAnchoChange}
-              options={anchos}
-              invalid={hintIncomplete && ancho === ""}
-              mobileCard
-            />
-            <SegmentSelect
-              id={`perfil-${variant}-m`}
-              label="Perfil"
-              value={perfil}
-              placeholder="65"
-              onChange={onPerfilChange}
-              options={perfiles}
-              invalid={hintIncomplete && perfil === ""}
-              mobileCard
-            />
-            <SegmentSelect
-              id={`rodado-${variant}-m`}
-              label="Rodado"
-              value={rodado}
-              placeholder="14"
-              onChange={onRodadoChange}
-              options={rodados}
-              invalid={hintIncomplete && rodado === ""}
-              mobileCard
-              prefix="R"
-            />
-          </div>
-          <div className="mt-3">{submitBtn}</div>
-        </div>
+        <>
+          <form onSubmit={onSubmit} noValidate className="mt-4 w-full">
+            {/* Mobile card */}
+            <div className="rounded-2xl border border-borde-fuerte bg-superficie p-4 shadow-hero sm:hidden">
+              <div
+                className="grid grid-cols-3 gap-2"
+                role="group"
+                aria-label="Medida de cubierta"
+              >
+                <SegmentSelect
+                  id={`ancho-${variant}-m`}
+                  label="Ancho"
+                  value={ancho}
+                  placeholder="Ancho"
+                  onChange={onAnchoChange}
+                  options={anchos}
+                  invalid={
+                    missingFieldInvalid &&
+                    (ancho === "" || hint?.kind === "not-in-catalog")
+                  }
+                  mobileCard
+                />
+                <SegmentSelect
+                  id={`perfil-${variant}-m`}
+                  label="Perfil"
+                  value={perfil}
+                  placeholder="Perfil"
+                  onChange={onPerfilChange}
+                  options={perfiles}
+                  invalid={
+                    missingFieldInvalid &&
+                    (perfil === "" || hint?.kind === "not-in-catalog")
+                  }
+                  mobileCard
+                />
+                <SegmentSelect
+                  id={`rodado-${variant}-m`}
+                  label="Rodado"
+                  value={rodado}
+                  placeholder="Rodado"
+                  onChange={onRodadoChange}
+                  options={rodados}
+                  invalid={
+                    missingFieldInvalid &&
+                    (rodado === "" || hint?.kind === "not-in-catalog")
+                  }
+                  mobileCard
+                  prefix="R"
+                />
+              </div>
+              <div className="mt-3">{submitBtn}</div>
+            </div>
 
-        {/* Desktop / tablet pill */}
-        <div
-          className="mx-auto hidden h-16 w-full max-w-2xl items-center gap-0 rounded-full border border-tinta-500 bg-white pl-6 pr-2 shadow-hero focus-within:border-accion-600 focus-within:ring-4 focus-within:ring-accion-600/15 sm:flex md:h-[72px]"
-          role="group"
-          aria-label="Medida de cubierta"
-        >
-          <SegmentSelect
-            id={`ancho-${variant}-d`}
-            label="Ancho"
-            value={ancho}
-            placeholder="175"
-            onChange={onAnchoChange}
-            options={anchos}
-            invalid={hintIncomplete && ancho === ""}
-          />
-          <span
-            aria-hidden
-            className="shrink-0 px-1 pb-1 font-mono text-xl text-tinta-500 md:text-2xl"
-          >
-            /
-          </span>
-          <div className="min-w-0 flex-1 border-l border-tinta-500 pl-3">
-            <SegmentSelect
-              id={`perfil-${variant}-d`}
-              label="Perfil"
-              value={perfil}
-              placeholder="65"
-              onChange={onPerfilChange}
-              options={perfiles}
-              invalid={hintIncomplete && perfil === ""}
-            />
-          </div>
-          <div className="min-w-0 flex-1 border-l border-tinta-500 pl-3">
-            <SegmentSelect
-              id={`rodado-${variant}-d`}
-              label="Rodado"
-              value={rodado}
-              placeholder="14"
-              onChange={onRodadoChange}
-              options={rodados}
-              invalid={hintIncomplete && rodado === ""}
-              prefix="R"
-            />
-          </div>
-          <div className="ml-auto shrink-0 pl-2">{submitBtn}</div>
-        </div>
-        {incompleteHint}
-      </form>
+            {/* Desktop / tablet pill */}
+            <div
+              className="mx-auto hidden h-16 w-full max-w-2xl items-center gap-0 rounded-full border border-tinta-500 bg-white pl-6 pr-2 shadow-hero focus-within:border-accion-600 focus-within:ring-4 focus-within:ring-accion-600/15 sm:flex md:h-[72px]"
+              role="group"
+              aria-label="Medida de cubierta"
+            >
+              <SegmentSelect
+                id={`ancho-${variant}-d`}
+                label="Ancho"
+                value={ancho}
+                placeholder="Ancho"
+                onChange={onAnchoChange}
+                options={anchos}
+                invalid={
+                  missingFieldInvalid &&
+                  (ancho === "" || hint?.kind === "not-in-catalog")
+                }
+              />
+              <span
+                aria-hidden
+                className="shrink-0 px-1 pb-1 font-mono text-xl text-tinta-500 md:text-2xl"
+              >
+                /
+              </span>
+              <div className="min-w-0 flex-1 border-l border-tinta-500 pl-3">
+                <SegmentSelect
+                  id={`perfil-${variant}-d`}
+                  label="Perfil"
+                  value={perfil}
+                  placeholder="Perfil"
+                  onChange={onPerfilChange}
+                  options={perfiles}
+                  invalid={
+                    missingFieldInvalid &&
+                    (perfil === "" || hint?.kind === "not-in-catalog")
+                  }
+                />
+              </div>
+              <div className="min-w-0 flex-1 border-l border-tinta-500 pl-3">
+                <SegmentSelect
+                  id={`rodado-${variant}-d`}
+                  label="Rodado"
+                  value={rodado}
+                  placeholder="Rodado"
+                  onChange={onRodadoChange}
+                  options={rodados}
+                  invalid={
+                    missingFieldInvalid &&
+                    (rodado === "" || hint?.kind === "not-in-catalog")
+                  }
+                  prefix="R"
+                />
+              </div>
+              <div className="ml-auto shrink-0 pl-2">{submitBtn}</div>
+            </div>
+            {statusHint}
+          </form>
 
-      <p className="mt-3 text-sm text-tinta-500">
-        Ej.:{" "}
-        <span className="font-mono font-semibold text-tinta-700">
-          175/65 R14
-        </span>{" "}
-        — está en el costado de tu cubierta
-      </p>
-      </>
+          <p className="mt-3 text-sm text-tinta-500">
+            Ej.:{" "}
+            <span className="font-mono font-semibold text-tinta-700">
+              175/65 R14
+            </span>{" "}
+            — está en el costado de tu cubierta
+          </p>
+        </>
       ) : null}
     </div>
   );
