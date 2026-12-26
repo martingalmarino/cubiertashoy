@@ -11,7 +11,7 @@ const FEMENINOS = new Set([
   "volkswagen-amarok",
 ]);
 
-/** Title /auto: sin sufijo de marca del sitio; sin marca del auto (salvo Peugeot 208). */
+/** Title /auto: sin sufijo de marca del sitio; sin marca del auto (salvo excepciones). */
 export function autoTitle(input: {
   slug: string;
   modelo: string;
@@ -20,6 +20,14 @@ export function autoTitle(input: {
   desdeLabel: string | null;
 }): string {
   const { desdeLabel } = input;
+  if (input.slug === "chevrolet-corsa-classic") {
+    const base = `Cubiertas Corsa y Corsa Classic ${input.medidaLabel}`;
+    if (desdeLabel == null) return base;
+    const withDesde = `${base}: desde ${desdeLabel}`;
+    if (withDesde.length <= AUTO_TITLE_MAX) return withDesde;
+    return `Cubiertas Corsa/Classic ${input.medidaLabel}: desde ${desdeLabel}`;
+  }
+
   if (desdeLabel == null) {
     return `Cubiertas para ${input.modelo} ${input.medidaLabel}`;
   }
@@ -34,7 +42,14 @@ export function autoTitle(input: {
 }
 
 /** H1 /auto estable: marca + modelo + medida, sin precio. */
-export function autoH1(label: string, medidaLabel: string): string {
+export function autoH1(
+  label: string,
+  medidaLabel: string,
+  slug?: string
+): string {
+  if (slug === "chevrolet-corsa-classic") {
+    return `Cubiertas para Chevrolet Corsa y Corsa Classic: medida ${medidaLabel}`;
+  }
   return `Cubiertas para ${label}: medida ${medidaLabel}`;
 }
 
@@ -63,6 +78,9 @@ export function autoDescription(input: {
         : ""
     } Confirmá la medida en el flanco.`;
   }
+  if (input.slug === "chevrolet-corsa-classic") {
+    return `El Chevrolet Corsa y el Corsa Classic usan habitualmente cubiertas ${input.medidaLabel}.${desde} Compará tiendas y confirmá la medida en el flanco.`;
+  }
 
   const art = FEMENINOS.has(input.slug) ? "La" : "El";
   if (input.desdeLabel != null) {
@@ -82,6 +100,6 @@ export function autoSeo(input: {
   return {
     title: autoTitle(input),
     description: autoDescription(input),
-    h1: autoH1(input.label, input.medidaLabel),
+    h1: autoH1(input.label, input.medidaLabel, input.slug),
   };
 }
