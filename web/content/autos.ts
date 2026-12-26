@@ -462,6 +462,198 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
     ],
   },
+  "ford-fiesta": {
+    slug: "ford-fiesta",
+    path: "/auto/ford-fiesta",
+    title: "",
+    metaDescription: "",
+    h1: "",
+    lead: "¿Qué cubiertas lleva el Ford Fiesta? Depende de la generación y de la versión. Según los datos de nuestro catálogo, el Fiesta Max (2004–2013) usa 175/65 R14. En el Fiesta Kinetic (2011–2019), el S y el SE llevan 195/55 R15 y el Titanium, 195/50 R16. Entre estas dos últimas el ancho es el mismo, pero cambian el perfil y el diámetro de llanta, así que no se intercambian sin cambiar la llanta.\n\nAntes de comprar cubiertas para Fiesta, leé el flanco de la que tenés puesta, donde está grabada la medida, o fijate en la etiqueta de la puerta del conductor o en el manual. Si no coincide con lo que figura para tu versión, seguí la de tu auto.\n\nConviene cambiar los neumáticos cuando el dibujo llega al indicador de desgaste (TWI), que marca el mínimo legal de 1,6 mm en Argentina; si ves grietas o deformaciones en el flanco, o un desgaste irregular; o si ya tienen unos 5 o 6 años, aunque conserven dibujo. En esta página podés comparar los precios de los neumáticos de la medida seleccionada, por unidad.",
+    secciones: [
+    ],
+    faqs: [
+      {
+        q: "¿Qué cubiertas lleva el Ford Fiesta?",
+        a: "Depende de la versión: el Fiesta Max (2004–2013) usa 175/65 R14; el Kinetic S y el SE (2011–2019), 195/55 R15; y el Kinetic Titanium (2011–2019), 195/50 R16. Confirmalo en el flanco de tu cubierta.",
+      },
+      {
+        q: "¿El Fiesta Kinetic Titanium lleva la misma medida que el S o el SE?",
+        a: "No. Según nuestro catálogo, el Titanium lleva 195/50 R16 y el S y el SE, 195/55 R15. Cambia el perfil y el diámetro de llanta, así que no se intercambian sin cambiar la llanta.",
+      },
+      {
+        q: "¿Los precios son por cubierta o por el juego?",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
+      },
+    ],
+  },
+  "peugeot-206": {
+    slug: "peugeot-206",
+    path: "/auto/peugeot-206",
+    title: "",
+    metaDescription: "",
+    h1: "",
+    lead: "¿Qué cubiertas lleva el Peugeot 206? Depende del motor y de la versión. Según los datos de nuestro catálogo, el XR y el XS 1.4 (1999–2012) usan 175/65 R14, mientras que el XR 1.6, el XT y el SW (2002–2012) usan 185/65 R14. Las dos son de rodado 14 y tienen el mismo perfil: cambia el ancho, 175 contra 185 mm. Como los años se superponen, el año solo no alcanza para saber la medida: fijate en la versión y la motorización.\n\nAntes de comprar cubiertas para 206, leé el flanco de la que tenés puesta, donde está grabada la medida, o fijate en la etiqueta de la puerta del conductor o en el manual. Si no coincide con lo que figura para tu versión, seguí la de tu auto.\n\nConviene cambiar los neumáticos cuando el dibujo llega al indicador de desgaste (TWI), que marca el mínimo legal de 1,6 mm en Argentina; si ves grietas o deformaciones en el flanco, o un desgaste irregular; o si ya tienen unos 5 o 6 años, aunque conserven dibujo. En esta página podés comparar los precios de los neumáticos de la medida seleccionada, por unidad.",
+    secciones: [
+    ],
+    faqs: [
+      {
+        q: "¿Qué cubiertas lleva el Peugeot 206?",
+        a: "Depende de la versión: el XR y el XS 1.4 (1999–2012) usan 175/65 R14; el XR 1.6, el XT y el SW (2002–2012), 185/65 R14. Confirmalo en el flanco de tu cubierta.",
+      },
+      {
+        q: "¿Todos los Peugeot 206 llevan la misma medida?",
+        a: "No. Las dos medidas de nuestro catálogo son de rodado 14, pero cambia el ancho: 175/65 R14 en el XR y el XS 1.4, y 185/65 R14 en el XR 1.6, el XT y el SW.",
+      },
+      {
+        q: "¿Los precios son por cubierta o por el juego?",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
+      },
+    ],
+  },
+  "peugeot-207": {
+    slug: "peugeot-207",
+    path: "/auto/peugeot-207",
+    title: "",
+    metaDescription: "",
+    h1: "",
+    lead: "¿Qué cubiertas lleva el Peugeot 207? En el 207 Compact, depende de la versión. Según los datos de nuestro catálogo, el Active y el Allure (2008–2016) usan 185/65 R14, mientras que el Quiksilver y el XT con llanta de 15\" (2008–2016) usan 185/60 R15. Como las dos versiones figuran para los mismos años, la medida la definen la versión y el rodado de la llanta. El ancho es el mismo, pero cambian el perfil y el diámetro de llanta, así que no se intercambian sin cambiar la llanta.\n\nAntes de comprar cubiertas para 207, leé el flanco de la que tenés puesta, donde está grabada la medida, o fijate en la etiqueta de la puerta del conductor o en el manual. Si no coincide con lo que figura para tu versión, seguí la de tu auto.\n\nConviene cambiar los neumáticos cuando el dibujo llega al indicador de desgaste (TWI), que marca el mínimo legal de 1,6 mm en Argentina; si ves grietas o deformaciones en el flanco, o un desgaste irregular; o si ya tienen unos 5 o 6 años, aunque conserven dibujo. En esta página podés comparar los precios de los neumáticos de la medida seleccionada, por unidad.",
+    secciones: [
+    ],
+    faqs: [
+      {
+        q: "¿Qué cubiertas lleva el Peugeot 207?",
+        a: "En el 207 Compact depende de la versión: el Active y el Allure (2008–2016) usan 185/65 R14; el Quiksilver y el XT con llanta de 15\" (2008–2016), 185/60 R15. Confirmalo en el flanco de tu cubierta.",
+      },
+      {
+        q: "¿Puedo ponerle al 207 Active las cubiertas del Quiksilver?",
+        a: "No es un cambio directo. La 185/65 R14 y la 185/60 R15 tienen distinto perfil y distinto diámetro de llanta, así que solo se puede hacer con la llanta correspondiente y una equivalencia validada por un profesional.",
+      },
+      {
+        q: "¿Los precios son por cubierta o por el juego?",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
+      },
+    ],
+  },
+  "renault-duster": {
+    slug: "renault-duster",
+    path: "/auto/renault-duster",
+    title: "",
+    metaDescription: "",
+    h1: "",
+    lead: "¿Qué cubiertas lleva la Renault Duster? La mayoría de las versiones usa 215/65 R16. Según los datos de nuestro catálogo, esa es la medida de la primera generación (2011–2020) y de la Intens 1.6 de la nueva Duster (2021 en adelante). La Iconic 1.3T de la nueva generación, también desde 2021, usa 215/60 R17. Entre estas dos el ancho es el mismo, pero cambian el perfil y el diámetro de llanta, así que no se intercambian sin cambiar la llanta.\n\nAntes de comprar cubiertas para Duster, leé el flanco de la que tenés puesta, donde está grabada la medida, o fijate en la etiqueta de la puerta del conductor o en el manual. Si tu Duster es de una versión que no figura acá, seguí la medida de tu auto.\n\nConviene cambiar los neumáticos cuando el dibujo llega al indicador de desgaste (TWI), que marca el mínimo legal de 1,6 mm en Argentina; si ves grietas o deformaciones en el flanco, o un desgaste irregular; o si ya tienen unos 5 o 6 años, aunque conserven dibujo. En esta página podés comparar los precios de los neumáticos de la medida seleccionada, por unidad.",
+    secciones: [
+    ],
+    faqs: [
+      {
+        q: "¿Qué cubiertas lleva la Renault Duster?",
+        a: "La primera generación (2011–2020) y la Intens 1.6 de la nueva Duster (2021 en adelante) usan 215/65 R16. La Iconic 1.3T de la nueva generación usa 215/60 R17. Confirmalo en el flanco de tu cubierta.",
+      },
+      {
+        q: "¿La Duster nueva lleva la misma medida que la anterior?",
+        a: "Depende de la versión. La Intens 1.6 de la nueva Duster usa 215/65 R16, igual que la primera generación. La Iconic 1.3T usa 215/60 R17.",
+      },
+      {
+        q: "¿Los precios son por cubierta o por el juego?",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
+      },
+    ],
+  },
+  "toyota-corolla": {
+    slug: "toyota-corolla",
+    path: "/auto/toyota-corolla",
+    title: "",
+    metaDescription: "",
+    h1: "",
+    lead: "¿Qué cubiertas lleva el Toyota Corolla? La mayoría de las versiones relevadas usa 205/55 R16, pero el SEG desde 2020 usa otra. Según los datos de nuestro catálogo, el XLi, el XEi y el SE-G de 2009 a 2019, y el XLI y el XEI desde 2020, usan 205/55 R16. El SEG desde 2020 usa 225/45 R17: cambian el ancho, el perfil y el diámetro de llanta, así que no se intercambian sin cambiar la llanta.\n\nAntes de comprar cubiertas para Corolla, leé el flanco de la que tenés puesta, donde está grabada la medida, o fijate en la etiqueta de la puerta del conductor o en el manual. Si tu Corolla es anterior a 2009 o de una versión que no figura acá, seguí la medida de tu auto.\n\nConviene cambiar los neumáticos cuando el dibujo llega al indicador de desgaste (TWI), que marca el mínimo legal de 1,6 mm en Argentina; si ves grietas o deformaciones en el flanco, o un desgaste irregular; o si ya tienen unos 5 o 6 años, aunque conserven dibujo. En esta página podés comparar los precios de los neumáticos de la medida seleccionada, por unidad.",
+    secciones: [
+    ],
+    faqs: [
+      {
+        q: "¿Qué cubiertas lleva el Toyota Corolla?",
+        a: "El XLi, el XEi y el SE-G de 2009 a 2019, y el XLI y el XEI desde 2020, usan 205/55 R16. El SEG desde 2020 usa 225/45 R17. Confirmalo en el flanco de tu cubierta.",
+      },
+      {
+        q: "¿El Corolla SEG lleva la misma medida que el XEI?",
+        a: "Desde 2020, no: el SEG usa 225/45 R17 y el XLI y el XEI, 205/55 R16. Entre 2009 y 2019, el SE-G figura con 205/55 R16, igual que el XLi y el XEi.",
+      },
+      {
+        q: "¿Los precios son por cubierta o por el juego?",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
+      },
+    ],
+  },
+  "chevrolet-corsa-classic": {
+    slug: "chevrolet-corsa-classic",
+    path: "/auto/chevrolet-corsa-classic",
+    title: "",
+    metaDescription: "",
+    h1: "",
+    lead: "¿Qué cubiertas lleva el Chevrolet Corsa Classic? Depende de la versión. Según los datos de nuestro catálogo, el Corsa Classic GLS 1.4 (2010–2016) usa 175/65 R14, y el LT / Classic 1.4 (2010–2016) usa 185/60 R14. Las dos son de rodado 14, pero cambian el ancho (175 contra 185 mm) y el perfil (65 contra 60). Como las dos versiones figuran para los mismos años, el año no define la medida. Esta página reúne al Corsa y al Corsa Classic.\n\nAntes de comprar cubiertas para Corsa Classic, leé el flanco de la que tenés puesta, donde está grabada la medida, o fijate en la etiqueta de la puerta del conductor o en el manual. Si tu Corsa es anterior a 2010 o de otra motorización, seguí la medida de tu auto.\n\nConviene cambiar los neumáticos cuando el dibujo llega al indicador de desgaste (TWI), que marca el mínimo legal de 1,6 mm en Argentina; si ves grietas o deformaciones en el flanco, o un desgaste irregular; o si ya tienen unos 5 o 6 años, aunque conserven dibujo. En esta página podés comparar los precios de los neumáticos de la medida seleccionada, por unidad.",
+    secciones: [
+    ],
+    faqs: [
+      {
+        q: "¿Qué cubiertas lleva el Chevrolet Corsa Classic?",
+        a: "Depende de la versión: el GLS 1.4 (2010–2016) usa 175/65 R14 y el LT / Classic 1.4 (2010–2016), 185/60 R14. Confirmalo en el flanco de tu cubierta.",
+      },
+      {
+        q: "¿El Corsa Classic GLS y el LT llevan la misma medida?",
+        a: "No. Según nuestro catálogo, el GLS 1.4 usa 175/65 R14 y el LT / Classic 1.4, 185/60 R14. Las dos son de rodado 14, pero cambian el ancho y el perfil.",
+      },
+      {
+        q: "¿Los precios son por cubierta o por el juego?",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
+      },
+    ],
+  },
+  "renault-kangoo": {
+    slug: "renault-kangoo",
+    path: "/auto/renault-kangoo",
+    title: "",
+    metaDescription: "",
+    h1: "",
+    lead: "¿Qué cubiertas lleva la Renault Kangoo? Depende de la generación y de la versión. Según los datos de nuestro catálogo, la Kangoo I (1998–2007) usa 165/70 R14. En la Kangoo II desde 2018, las versiones Life y Zen usan 185/65 R15 y la Stepway, 195/55 R16. Entre estas dos últimas cambian el ancho, el perfil y el diámetro de llanta, así que no se intercambian sin cambiar la llanta.\n\nAntes de comprar cubiertas para Kangoo, leé el flanco de la que tenés puesta, donde está grabada la medida, o fijate en la etiqueta de la puerta del conductor o en el manual. Si tu Kangoo es de un año o una versión que no figura acá, seguí la medida de tu auto.\n\nConviene cambiar los neumáticos cuando el dibujo llega al indicador de desgaste (TWI), que marca el mínimo legal de 1,6 mm en Argentina; si ves grietas o deformaciones en el flanco, o un desgaste irregular; o si ya tienen unos 5 o 6 años, aunque conserven dibujo. En esta página podés comparar los precios de los neumáticos de la medida seleccionada, por unidad.",
+    secciones: [
+    ],
+    faqs: [
+      {
+        q: "¿Qué cubiertas lleva la Renault Kangoo?",
+        a: "Depende de la generación y la versión: la Kangoo I (1998–2007) usa 165/70 R14; la Kangoo II Life y Zen (desde 2018), 185/65 R15; y la Kangoo II Stepway (desde 2018), 195/55 R16. Confirmalo en el flanco de tu cubierta.",
+      },
+      {
+        q: "¿La Kangoo Stepway lleva la misma medida que la Life o la Zen?",
+        a: "No. Según nuestro catálogo, la Kangoo II Stepway usa 195/55 R16, y la Life y la Zen, 185/65 R15.",
+      },
+      {
+        q: "¿Los precios son por cubierta o por el juego?",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
+      },
+    ],
+  },
+  "toyota-etios": {
+    slug: "toyota-etios",
+    path: "/auto/toyota-etios",
+    title: "",
+    metaDescription: "",
+    h1: "",
+    lead: "¿Qué cubiertas lleva el Toyota Etios? Depende de la versión, tanto en el hatchback como en el sedán. Según los datos de nuestro catálogo, el Etios X (2013–2023) usa 175/65 R14 y el Etios XLS (2013–2023) usa 185/60 R15. Las dos versiones figuran para los mismos años y las dos carrocerías, así que ni el año ni el tipo de carrocería definen la medida. Cambian el ancho, el perfil y el diámetro de llanta, así que no se intercambian sin cambiar la llanta.\n\nAntes de comprar cubiertas para Etios, leé el flanco de la que tenés puesta, donde está grabada la medida, o fijate en la etiqueta de la puerta del conductor o en el manual. Si no coincide con lo que figura para tu versión, seguí la de tu auto.\n\nConviene cambiar los neumáticos cuando el dibujo llega al indicador de desgaste (TWI), que marca el mínimo legal de 1,6 mm en Argentina; si ves grietas o deformaciones en el flanco, o un desgaste irregular; o si ya tienen unos 5 o 6 años, aunque conserven dibujo. En esta página podés comparar los precios de los neumáticos de la medida seleccionada, por unidad.",
+    secciones: [
+    ],
+    faqs: [
+      {
+        q: "¿Qué cubiertas lleva el Toyota Etios?",
+        a: "Depende de la versión: el Etios X, hatch o sedán (2013–2023), usa 175/65 R14; el XLS, hatch o sedán (2013–2023), usa 185/60 R15. Confirmalo en el flanco de tu cubierta.",
+      },
+      {
+        q: "¿El Etios hatch y el sedán llevan la misma medida?",
+        a: "La carrocería no cambia la medida: lo que la define es la versión. El X usa 175/65 R14 y el XLS, 185/60 R15, tanto en hatch como en sedán.",
+      },
+      {
+        q: "¿Los precios son por cubierta o por el juego?",
+        a: "Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.",
+      },
+    ],
+  },
 };
 
 export function getAutoCopy(slug: string): SeoCopyEntry | null {
