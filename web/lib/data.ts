@@ -173,6 +173,8 @@ async function fetchAllOfertasFromDb(): Promise<Oferta[]> {
     JOIN stores s ON s.id = p.store_id
     JOIN sizes sz ON sz.id = p.size_id
     WHERE p.activo = TRUE
+      -- to_jsonb: seguro si 0003 aún no corrió (columna ausente → NULL → visible)
+      AND (to_jsonb(p)->>'hidden_reason') IS NULL
       AND ps.captured_at > NOW() - (${SNAPSHOT_MAX_AGE_HOURS} * INTERVAL '1 hour')
     ORDER BY p.id, ps.captured_at DESC
   `) as DbOfferRow[];
@@ -199,6 +201,7 @@ async function fetchHistorialFromDb(slug: string): Promise<HistorialPunto[]> {
     JOIN products p ON p.id = ps.product_id
     JOIN sizes sz ON sz.id = p.size_id
     WHERE p.activo = TRUE
+      AND (to_jsonb(p)->>'hidden_reason') IS NULL
       AND sz.slug = ${slug}
       AND COALESCE(ps.en_stock, TRUE) = TRUE
       AND NOT (
@@ -722,6 +725,7 @@ async function fetchActiveStoresFromDb(): Promise<ActiveStore[]> {
     JOIN price_snapshots ps ON ps.product_id = p.id
     WHERE s.activo = TRUE
       AND p.activo = TRUE
+      AND (to_jsonb(p)->>'hidden_reason') IS NULL
       AND ps.captured_at > NOW() - (${SNAPSHOT_MAX_AGE_HOURS} * INTERVAL '1 hour')
     ORDER BY s.nombre ASC
   `) as { slug: string; nombre: string }[];
@@ -931,6 +935,7 @@ async function fetchLastSnapshotByMedida(): Promise<[string, string][]> {
       JOIN products p ON p.id = ps.product_id
       JOIN sizes sz ON sz.id = p.size_id
       WHERE p.activo = TRUE
+        AND (to_jsonb(p)->>'hidden_reason') IS NULL
       GROUP BY sz.slug
     `) as { slug: string; last_at: string | Date }[];
     const out: [string, string][] = [];
@@ -969,6 +974,7 @@ async function fetchLastSnapshotByMarca(): Promise<[string, string][]> {
       FROM price_snapshots ps
       JOIN products p ON p.id = ps.product_id
       WHERE p.activo = TRUE
+        AND (to_jsonb(p)->>'hidden_reason') IS NULL
       GROUP BY p.marca
     `) as { marca: string; last_at: string | Date }[];
     const bySlug = new Map<string, number>();

@@ -1,24 +1,45 @@
 marca,modelo,version,anio_desde,anio_hasta,medida,original,fuente,estado
-Chevrolet,Onix,Joy,2019,,185/70 R14,true,"Club Onix Prisma + ficha Neumáticos Center",verificado_parcial
-Chevrolet,Onix,LT,2019,,185/65 R15,true,"ficha Chevrolet AR / compatible tiendas",verificado_parcial
-Chevrolet,Onix,LTZ,2019,,195/55 R16,true,"ficha Chevrolet AR / compatible tiendas",verificado_parcial
-Chevrolet,Prisma,,,2019,185/70 R14,true,ficha Neumáticos Center (compatibilidad),verificado_parcial
 Chevrolet,Cobalt,,,,185/70 R14,true,ficha Neumáticos Center (compatibilidad),verificar
+Chevrolet,Corsa Classic,GLS 1.4,2010,2016,175/65 R14,true,Prueba Auto Test Corsa Classic 1.4 GLS (2009),verificado
+Chevrolet,Corsa Classic,LT / Classic 1.4,2010,2016,185/60 R14,true,Guía del propietario Chevrolet Classic/Corsa (GM AR) + Motores a Pleno Classic 1.4 LT (2010),verificado
+Chevrolet,Onix,Joy,2019,,185/70 R14,true,Club Onix Prisma + ficha Neumáticos Center,verificado_parcial
+Chevrolet,Onix,LT,2019,,185/65 R15,true,ficha Chevrolet AR / compatible tiendas,verificado_parcial
+Chevrolet,Onix,LTZ,2019,,195/55 R16,true,ficha Chevrolet AR / compatible tiendas,verificado_parcial
+Chevrolet,Prisma,,,2019,185/70 R14,true,ficha Neumáticos Center (compatibilidad),verificado_parcial
+Chevrolet,S10,,2012,,245/65 R17,true,ficha Chevrolet S10 AR,verificar
 Chevrolet,Spin,,,,185/70 R14,true,ficha Neumáticos Center (compatibilidad),verificar
+Citroën,Berlingo,,,,175/65 R14,true,listado Llantazo (Berlingo / Siena),verificar
+Fiat,Cronos,1.3,2018,,185/65 R15,true,ficha Fiat Cronos 1.3 Drive,verificado_parcial
+Fiat,Cronos,1.8,2018,,205/55 R16,true,ficha Fiat Cronos 1.8 Precision,verificado_parcial
+Fiat,Siena,,,,175/65 R14,true,listado Llantazo (Berlingo / Siena),verificar
+Ford,EcoSport,,,,205/65 R15,true,compatibilidad tiendas AR (EcoSport),verificar
+Ford,Fiesta,Kinetic S / SE,2011,2019,195/55 R15,true,Catálogo Ford AR Fiesta Kinetic Design (ford.com.ar PDF) + manual propietario Fiesta 2016,verificado
+Ford,Fiesta,Kinetic Titanium,2011,2019,195/50 R16,true,Catálogo Ford AR Fiesta Kinetic Design + manual propietario Fiesta 2016 (presiones 195/50 R16),verificado
+Ford,Fiesta,Fiesta Max,2004,2013,175/65 R14,true,Información de producto Ford AR (Fiesta One / Max One) + prueba Auto Test Fiesta Max,verificado
+Ford,Ranger,,2012,,265/65 R17,true,ficha Ford Ranger T6 AR,verificado_parcial
+Peugeot,206,XR / XS 1.4,1999,2012,175/65 R14,true,UltimateSpecs 206 1.4 XR/XT/XS + prueba Parabrisas 206 XT 1.6 (1999),verificado
+Peugeot,206,XR 1.6 / XT / SW,2002,2012,185/65 R14,true,Prueba Auto Test 206 XR 1.4/1.6 (2002) + Parabrisas 206 SW 1.6 (2005),verificado
+Peugeot,207,Compact Active / Allure,2008,2016,185/65 R14,true,"Ficha técnica Peugeot 207 Compact AR (peugeot.com.ar / nation.com.ar PDF, jul 2014)",verificado
+Peugeot,207,"Compact Quiksilver / XT 15""",2008,2016,185/60 R15,true,Autocosmos Peugeot 207 Compact Quiksilver (2010) + La Voz prueba 207 XT (2011),verificado
+Peugeot,208,Allure,2013,,195/55 R16,true,ficha Peugeot 208 AR,verificado_parcial
+Peugeot,208,Feline,2013,,195/55 R16,true,ficha Peugeot 208 AR,verificado_parcial
+Renault,Duster,,2011,2020,215/65 R16,true,Catálogo Renault Duster AR 2015 (autocatalogarchive) + Motor Magazine lanzamiento 2011,verificado
+Renault,Duster,Intens 1.6 (nuevo),2021,,215/65 R16,true,"Brochure oficial Renault AR Duster (cdn.group.renault.com, Intens 1.6 MT5)",verificado
+Renault,Duster,Iconic 1.3T (nuevo),2021,,215/60 R17,true,"Brochure oficial Renault AR Duster (cdn.group.renault.com, Iconic 1.3T)",verificado
+Renault,Kangoo,Kangoo I,1998,2007,165/70 R14,true,Manual de utilización Renault Kangoo (presiones / dimensiones neumáticos),verificado
+Renault,Kangoo,Kangoo II Life / Zen,2018,,185/65 R15,true,"Brochure oficial Renault AR Kangoo (cdn.group.renault.com, Life/Zen)",verificado
+Renault,Kangoo,Kangoo II Stepway,2018,,195/55 R16,true,"Brochure oficial Renault AR Kangoo (cdn.group.renault.com, Stepway)",verificado
 Renault,Logan,,,,185/70 R14,true,ficha Neumáticos Center (compatibilidad),verificar
-Renault,Sandero,,,,185/70 R14,true,ficha Neumáticos Center (compatibilidad),verificar
-Fiat,Siena,,,,175/65 R14,true,"listado Llantazo (Berlingo / Siena)",verificar
-Citroen,Berlingo,,,,175/65 R14,true,"listado Llantazo (Berlingo / Siena)",verificar
-Ford,EcoSport,,,,205/65 R15,true,"compatibilidad tiendas AR (EcoSport)",verificar
-Volkswagen,Gol Trend,,2013,2023,175/70 R14,true,"manual / fichas tiendas Gol Trend rodado 14",verificado_parcial
-Volkswagen,Gol Trend,,2013,2023,185/65 R14,false,"variante habitual en reposición",verificar
-Volkswagen,Gol Power,,2006,2013,175/70 R13,true,"ficha tiendas Gol Power rodado 13",verificado_parcial
-Fiat,Cronos,1.3,2018,,185/65 R15,true,"ficha Fiat Cronos 1.3 Drive",verificado_parcial
-Fiat,Cronos,1.8,2018,,205/55 R16,true,"ficha Fiat Cronos 1.8 Precision",verificado_parcial
-Peugeot,208,Allure,2013,,195/55 R16,true,"ficha Peugeot 208 AR",verificado_parcial
-Peugeot,208,Feline,2013,,195/55 R16,true,"ficha Peugeot 208 AR",verificado_parcial
-Toyota,Hilux,,2005,2015,265/65 R17,true,"ficha Toyota Hilux (llanta 17)",verificado_parcial
-Toyota,Hilux,,2016,,265/65 R17,true,"ficha Toyota Hilux VIII",verificado_parcial
-Ford,Ranger,,2012,,265/65 R17,true,"ficha Ford Ranger T6 AR",verificado_parcial
-Volkswagen,Amarok,,2010,,245/65 R17,true,"ficha VW Amarok AR",verificado_parcial
-Chevrolet,S10,,2012,,245/65 R17,true,"ficha Chevrolet S10 AR",verificado_parcial
+Renault,Sandero,Sandero,2015,,185/65 R15,true,"Brochure oficial Renault AR Sandero (cdn.group.renault.com, Life/Zen/Intens MT 185/65 R15)",verificado
+Renault,Sandero,Stepway,2015,,205/55 R16,true,"Brochure oficial Renault AR Stepway (cdn.group.renault.com, 205/55 R16)",verificado
+Toyota,Corolla,XLi / XEi / SE-G,2009,2019,205/55 R16,true,"Ficha técnica Toyota Corolla AR (perezloizeau / toyota.com.ar, 04/2014) + 16 Válvulas prueba XEi 2014",verificado
+Toyota,Corolla,XLI / XEI,2020,,205/55 R16,true,"Auto en Acción lanzamiento Corolla XLI/XEI 2020 (llantas 16"" 205/55)",verificado
+Toyota,Corolla,SEG,2020,,225/45 R17,true,"Triptico Toyota Corolla 2020 AR (16valvulas FT-Corolla.pdf, SEG 17"")",verificado
+Toyota,Etios,X (hatch / sedán),2013,2023,175/65 R14,true,Triptico Toyota Etios AR (toyota / autocatalogarchive 2021–2023),verificado
+Toyota,Etios,XLS (hatch / sedán),2013,2023,185/60 R15,true,Triptico Toyota Etios AR (toyota / autocatalogarchive 2021–2023),verificado
+Toyota,Hilux,,2005,2015,265/65 R17,true,ficha Toyota Hilux (llanta 17),verificado_parcial
+Toyota,Hilux,,2016,,265/65 R17,true,ficha Toyota Hilux VIII,verificado_parcial
+Volkswagen,Amarok,,2010,,245/65 R17,true,ficha VW Amarok AR,verificar
+Volkswagen,Gol Power,,2006,2013,175/70 R13,true,ficha tiendas Gol Power rodado 13,verificado_parcial
+Volkswagen,Gol Trend,,2013,2023,175/70 R14,true,manual / fichas tiendas Gol Trend rodado 14,verificado_parcial
+Volkswagen,Gol Trend,,2013,2023,185/65 R14,false,variante habitual en reposición,verificar

@@ -36,6 +36,14 @@ export function isCuotasIndexable(ofertasCount: number): boolean {
 }
 
 /**
+ * /auto/[slug]: solo indexable con texto editorial propio (`getAutoCopy`).
+ * Sin copy → noindex + fuera del sitemap (evita thin pages).
+ */
+export function isAutoIndexable(hasEditorialCopy: boolean): boolean {
+  return hasEditorialCopy;
+}
+
+/**
  * robots para páginas “thin”: noindex, follow.
  * Si es indexable, devolvemos undefined para heredar el layout (index, follow),
  * salvo que la página quiera forzar un valor explícito.

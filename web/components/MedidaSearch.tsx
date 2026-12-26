@@ -30,12 +30,20 @@ type MedidaSearchProps = {
   className?: string;
 };
 
+/** Default de fábrica del buscador (home / header fuera de /medida). */
+export const DEFAULT_MEDIDA_SEARCH: MedidaSearchState = {
+  ancho: 175,
+  perfil: 65,
+  rodado: 14,
+};
+
 type SegmentProps = {
   id: string;
   label: string;
   value: number | "";
   placeholder: string;
   disabled?: boolean;
+  invalid?: boolean;
   onChange: (v: string) => void;
   options: number[];
   compact?: boolean;
@@ -50,6 +58,7 @@ function SegmentSelect({
   value,
   placeholder,
   disabled,
+  invalid,
   onChange,
   options,
   compact,
@@ -96,7 +105,7 @@ function SegmentSelect({
           value={empty ? "" : String(value)}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          required
+          aria-invalid={invalid || undefined}
           className={cn(
             "min-w-0 flex-1 appearance-none bg-transparent font-mono font-semibold tabular-nums",
             "focus-visible:outline-none disabled:cursor-not-allowed",
@@ -154,12 +163,17 @@ export function MedidaSearch({
     return known ? parsed : null;
   }, [pathname, medidas]);
 
-  // En compact, Header remonta con key=pathname para precargar /medida/[slug].
-  const [state, setState] = useState<MedidaSearchState>({
-    ancho: pathMedida?.ancho ?? "",
-    perfil: pathMedida?.perfil ?? "",
-    rodado: pathMedida?.rodado ?? "",
-  });
+  // Home/header: 175/65 R14 preseleccionado (valor real, no placeholder).
+  // En /medida/[slug], Header remonta con key=pathname y carga esa medida.
+  const [state, setState] = useState<MedidaSearchState>(() =>
+    pathMedida
+      ? {
+          ancho: pathMedida.ancho,
+          perfil: pathMedida.perfil,
+          rodado: pathMedida.rodado,
+        }
+      : { ...DEFAULT_MEDIDA_SEARCH }
+  );
   const { ancho, perfil, rodado } = state;
   const [mode, setMode] = useState<"medida" | "auto">("medida");
   const [pulse, setPulse] = useState(false);
@@ -233,11 +247,28 @@ export function MedidaSearch({
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!slugCompleto) {
-      if (isCompact) setHintIncomplete(true);
+      setHintIncomplete(true);
+      const missing =
+        ancho === "" ? "ancho" : perfil === "" ? "perfil" : "rodado";
+      focusVisibleSelect(`${missing}-${variant}`);
       return;
     }
+    setHintIncomplete(false);
     goToMedida(slugCompleto);
   }
+
+  const incompleteHint = hintIncomplete ? (
+    <p
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "text-xs text-tinta-500",
+        isCompact ? "absolute left-0 top-full mt-1" : "mt-2"
+      )}
+    >
+      Elegí ancho, perfil y rodado
+    </p>
+  ) : null;
 
   const marcas = useMemo(
     () => [...new Set(vehicles.map((v) => v.marca))].sort((a, b) => a.localeCompare(b, "es")),
@@ -293,7 +324,11 @@ export function MedidaSearch({
 
   if (isCompact) {
     return (
-      <form onSubmit={onSubmit} className={cn("relative w-full", className)}>
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className={cn("relative w-full", className)}
+      >
         <div
           className="flex h-10 max-w-md items-center gap-1 rounded-full border border-tinta-500 bg-white pl-3 pr-1 shadow-card focus-within:border-accion-600"
           role="group"
@@ -306,6 +341,7 @@ export function MedidaSearch({
             placeholder="175"
             onChange={onAnchoChange}
             options={anchos}
+            invalid={hintIncomplete && ancho === ""}
             compact
           />
           <span aria-hidden className="font-mono text-base text-tinta-500">
@@ -318,6 +354,7 @@ export function MedidaSearch({
             placeholder="65"
             onChange={onPerfilChange}
             options={perfiles}
+            invalid={hintIncomplete && perfil === ""}
             compact
           />
           <div className="border-l border-tinta-500 pl-1">
@@ -328,17 +365,14 @@ export function MedidaSearch({
               placeholder="14"
               onChange={onRodadoChange}
               options={rodados}
+              invalid={hintIncomplete && rodado === ""}
               compact
               prefix="R"
             />
           </div>
           {submitBtn}
         </div>
-        {hintIncomplete ? (
-          <p className="absolute left-0 top-full mt-1 text-xs text-tinta-500">
-            Elegí ancho, perfil y rodado
-          </p>
-        ) : null}
+        {incompleteHint}
       </form>
     );
   }
@@ -479,7 +513,7 @@ export function MedidaSearch({
 
       {mode === "medida" ? (
       <>
-      <form onSubmit={onSubmit} className="mt-4 w-full">
+      <form onSubmit={onSubmit} noValidate className="mt-4 w-full">
         {/* Mobile card */}
         <div className="rounded-2xl border border-borde-fuerte bg-superficie p-4 shadow-hero sm:hidden">
           <div
@@ -494,6 +528,7 @@ export function MedidaSearch({
               placeholder="175"
               onChange={onAnchoChange}
               options={anchos}
+              invalid={hintIncomplete && ancho === ""}
               mobileCard
             />
             <SegmentSelect
@@ -503,6 +538,7 @@ export function MedidaSearch({
               placeholder="65"
               onChange={onPerfilChange}
               options={perfiles}
+              invalid={hintIncomplete && perfil === ""}
               mobileCard
             />
             <SegmentSelect
@@ -512,6 +548,7 @@ export function MedidaSearch({
               placeholder="14"
               onChange={onRodadoChange}
               options={rodados}
+              invalid={hintIncomplete && rodado === ""}
               mobileCard
               prefix="R"
             />
@@ -532,6 +569,7 @@ export function MedidaSearch({
             placeholder="175"
             onChange={onAnchoChange}
             options={anchos}
+            invalid={hintIncomplete && ancho === ""}
           />
           <span
             aria-hidden
@@ -547,6 +585,7 @@ export function MedidaSearch({
               placeholder="65"
               onChange={onPerfilChange}
               options={perfiles}
+              invalid={hintIncomplete && perfil === ""}
             />
           </div>
           <div className="min-w-0 flex-1 border-l border-tinta-500 pl-3">
@@ -557,11 +596,13 @@ export function MedidaSearch({
               placeholder="14"
               onChange={onRodadoChange}
               options={rodados}
+              invalid={hintIncomplete && rodado === ""}
               prefix="R"
             />
           </div>
           <div className="ml-auto shrink-0 pl-2">{submitBtn}</div>
         </div>
+        {incompleteHint}
       </form>
 
       <p className="mt-3 text-sm text-tinta-500">

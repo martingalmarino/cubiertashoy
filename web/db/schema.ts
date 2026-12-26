@@ -63,6 +63,12 @@ export const products = pgTable(
     unidadesPorPaquete: integer("unidades_por_paquete").notNull().default(1),
     tituloOriginal: text("titulo_original"),
     activo: boolean("activo").notNull().default(true),
+    /** Si no es null, fuera de la UI hasta que el scrape traiga URL válida. */
+    hiddenReason: text("hidden_reason"),
+    /** ok | broken | unknown — último link_check. */
+    linkStatus: text("link_status"),
+    linkCheckedAt: timestamp("link_checked_at", { withTimezone: true }),
+    linkFailStreak: integer("link_fail_streak").notNull().default(0),
     firstSeen: timestamp("first_seen", { withTimezone: true })
       .notNull()
       .default(sql`now()`),
