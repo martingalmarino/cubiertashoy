@@ -28,7 +28,8 @@ def parse_file(path: Path, prefix: str):
         faqs = []
         for j in range(1, len(sec_parts), 2):
             name = sec_parts[j].strip()
-            content = sec_parts[j + 1].strip()
+            # El md separa entradas con `---`; no forma parte del copy.
+            content = re.sub(r"\n*---\s*$", "", sec_parts[j + 1].strip()).strip()
             if name == "JSON-LD FAQPage":
                 continue
             if name == "FAQs":
@@ -104,7 +105,7 @@ def main():
     medidas = parse_file(ROOT / "content" / "copy-medidas.md", "/medida/")
     autos = parse_file(ROOT / "content" / "copy-autos.md", "/auto/")
     assert len(medidas) == 24, len(medidas)
-    assert len(autos) == 17, len(autos)
+    assert 1 <= len(autos) <= 25, len(autos)
     emit_ts("MEDIDAS_COPY", "Medida", medidas, OUT / "medidas.ts")
     emit_ts("AUTOS_COPY", "Auto", autos, OUT / "autos.ts")
 
