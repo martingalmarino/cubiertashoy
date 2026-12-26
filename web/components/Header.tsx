@@ -125,9 +125,14 @@ export function Header({ medidas = [], vehicles = [] }: HeaderProps) {
         <div className="container-site flex h-14 min-w-0 items-center gap-2 md:h-16 md:gap-3">
           <Logo />
 
+          {/*
+            Compacto desde lg: entre md y lg el pill con min-widths de selects
+            se pisaba con el menú (regresión #48). Mobile (<md) y desktop (lg+)
+            se mantienen; en tablet queda el nav completo sin solapes.
+          */}
           <div
             className={cn(
-              "mx-auto hidden min-w-0 flex-1 justify-center px-4 transition-opacity duration-300 md:flex",
+              "mx-auto hidden min-w-0 flex-1 justify-center px-2 transition-opacity duration-300 lg:flex lg:px-4",
               showCompact && canShowSearch
                 ? "opacity-100"
                 : "pointer-events-none opacity-0"
@@ -147,13 +152,13 @@ export function Header({ medidas = [], vehicles = [] }: HeaderProps) {
 
           <nav
             aria-label="Principal"
-            className="ml-auto hidden items-center gap-1 md:flex"
+            className="ml-auto hidden min-w-0 shrink-0 items-center gap-0.5 md:flex lg:gap-1"
           >
             {nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="inline-flex min-h-11 items-center px-3 text-sm font-medium text-tinta-500 transition-colors duration-200 hover:text-tinta-900 focus-visible:ring-2 focus-visible:ring-accion-600"
+                className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-tinta-500 transition-colors duration-200 hover:text-tinta-900 focus-visible:ring-2 focus-visible:ring-accion-600 lg:px-3"
               >
                 {item.label}
               </Link>
