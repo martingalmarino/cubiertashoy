@@ -9,6 +9,66 @@ export function marcaToSlug(marca: string): string {
 }
 
 /**
+ * Alias de slug → slug canónico (líneas / vendors mal cargados).
+ * Alineado a scrapers/marcas.py BRAND_ALIASES (solo los que cambian de marca).
+ * Si /marca/{alias} no tiene ofertas, 301 a /marca/{canónica}.
+ */
+const MARCA_SLUG_ALIASES: Record<string, string> = {
+  carrier: "warrior",
+  laufer: "laufenn",
+  rango: "fate",
+  nakan: "nankang",
+  maxisport: "fate",
+  tango: "fate",
+  "saracho-neumaticos": "bfgoodrich",
+  saracho: "bfgoodrich",
+  westlake: "west-lake",
+  gt: "gt-radial",
+  gtradial: "gt-radial",
+  conti: "continental",
+  goodrich: "bfgoodrich",
+  "bf-goodrich": "bfgoodrich",
+  bfgood: "bfgoodrich",
+  doublecoin: "double-coin",
+  "double-star": "doublestar",
+  "road-wing": "roadwing",
+  "lion-lord": "lionlord",
+  "master-steel": "mastersteel",
+};
+
+/**
+ * Slug canónico de marca. Si `slug` es alias (p. ej. maxisport→fate),
+ * devuelve el canónico; si no, el mismo slug.
+ */
+export function canonicalMarcaSlug(slug: string): string {
+  const s = marcaToSlug(slug);
+  if (!s) return s;
+  return MARCA_SLUG_ALIASES[s] ?? s;
+}
+
+/** True si `slug` es un alias distinto de su canónico. */
+export function isMarcaAliasSlug(slug: string): boolean {
+  const s = marcaToSlug(slug);
+  if (!s) return false;
+  const canon = MARCA_SLUG_ALIASES[s];
+  return Boolean(canon && canon !== s);
+}
+
+/**
+ * Si el slug es alias y no hay ofertas propias, destino del 301 a la canónica.
+ * Con ofertas (p. ej. Maxisport de Norauto) → null (la página se queda).
+ */
+export function marcaAliasRedirectTarget(
+  slug: string,
+  ofertasCount: number | undefined | null
+): string | null {
+  if (!isMarcaAliasSlug(slug)) return null;
+  if (ofertasCount != null && ofertasCount > 0) return null;
+  const canon = canonicalMarcaSlug(slug);
+  return canon && canon !== marcaToSlug(slug) ? canon : null;
+}
+
+/**
  * Nombres de marca para UI/SEO (Title Case / grafía comercial).
  * Clave = slug de marcaToSlug().
  */

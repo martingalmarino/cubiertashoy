@@ -1,10 +1,15 @@
-"""Tests del mapa central de marcas (prioridad tienda → título; alias)."""
+"""Tests del mapa central de marcas (placeholder / título / tienda)."""
 
 from __future__ import annotations
 
 import pytest
 
-from marcas import canonicalize_brand, match_brand_in_title, resolve_marca
+from marcas import (
+    canonicalize_brand,
+    is_placeholder_brand,
+    match_brand_in_title,
+    resolve_marca,
+)
 
 
 @pytest.mark.parametrize(
@@ -14,6 +19,7 @@ from marcas import canonicalize_brand, match_brand_in_title, resolve_marca
         ("Laufer", "Laufenn LW31 205/55 R16 91H", "Laufenn"),
         ("Rango", "KIT 2 Neumáticos 175/70 R14 84T TANGO TL FATE", "Fate"),
         ("Nakan", "Nankang SP-9 225/45 R17 94W", "Nankang"),
+        # Generico es placeholder: Sonix sale del título, no de un alias.
         ("Generico", "Sonix Supervan 195/70 R15C 104R", "Sonix"),
         ("Saracho Neumaticos", "BFGOODRICH Advantage 205/55 R16", "BFGoodrich"),
         ("Westlake", "245/60 R18 105T West Lake Sw606", "West Lake"),
@@ -43,6 +49,64 @@ def test_maxisport_es_linea_de_fate() -> None:
     assert resolve_marca("Maxisport", "205/55R16 91V MAXISPORT HP") == "Fate"
     assert resolve_marca(None, "195/60R15 88H MAXISPORT FATE") == "Fate"
     assert resolve_marca("Fate", "Cubierta Maxisport 175/65 R14") == "Fate"
+
+
+def test_titulo_corrige_brand_tienda_equivocado() -> None:
+    """Si el título nombra otra marca y no menciona la de la tienda, gana el título."""
+    # Frávega: brand Yokohama mal cargado, título Fate.
+    assert (
+        resolve_marca(
+            "Yokohama",
+            "Neumatico Fate Prestiva 165/70 R13 79t Tl Indice Velocidad T",
+        )
+        == "Fate"
+    )
+    # Frávega: Generico placeholder → Sailun del título (no Sonix por alias).
+    assert (
+        resolve_marca(
+            "Generico",
+            "195/55 R15 SAILUN ATREZZO ELITE 85V",
+        )
+        == "Sailun"
+    )
+    assert is_placeholder_brand("Generico")
+    assert is_placeholder_brand("Genérico")
+    assert canonicalize_brand("Generico") is None
+    # Neumater: brand GOODYEAR + kit Kelly en el título.
+    assert (
+        resolve_marca(
+            "GOODYEAR",
+            "Kit De 4 Neumáticos Kelly Edge Sport P 195/50r16 84 V",
+        )
+        == "Kelly"
+    )
+    # Dry-run: más casos revertidos por brand de tienda equivocado.
+    assert resolve_marca("Pirelli", "185/60 R14 82H Formula Energy") == "Formula"
+    assert (
+        resolve_marca("Kumho", "195/50 R15 MICHELIN PILOT SPORT 3 82V")
+        == "Michelin"
+    )
+
+
+def test_tienda_manda_si_titulo_nombra_su_marca() -> None:
+    """Si el título también nombra la marca de la tienda, manda la tienda."""
+    assert (
+        resolve_marca(
+            "Warrior",
+            "Neumaticos WARRIOR 175/65R14 /DOUBLE COIN",
+        )
+        == "Warrior"
+    )
+    # Brand tienda sin mención en título y sin otra marca conocida → tienda.
+    assert resolve_marca("Warrior", "Cubierta 175/65 R14 82T") == "Warrior"
+
+
+def test_calzetta_durable_xbri() -> None:
+    """Calzetta: brand XBRI + título Durable (sin XBRI) → Durable."""
+    assert resolve_marca("XBRI", "Durable DH05 205/55R16") == "Durable"
+    assert resolve_marca("Durable", "Durable DH05 205/55R16 XBRI") == "Durable"
+    # Si el título nombra XBRI, manda la tienda.
+    assert resolve_marca("XBRI", "XBRI Durable AT 205/55R16") == "Xbri"
 
 
 @pytest.mark.parametrize(
@@ -84,13 +148,6 @@ def test_canonicalize_unifica_westlake() -> None:
     assert canonicalize_brand("Westlake") == "West Lake"
     assert canonicalize_brand("west-lake") == "West Lake"
     assert canonicalize_brand("West Lake") == "West Lake"
-
-
-def test_prioridad_brand_tienda_sobre_titulo() -> None:
-    # Brand conocido gana aunque el título nombre otra marca.
-    assert (
-        resolve_marca("Warrior", "Neumaticos DOUBLE COIN 175/65 R14") == "Warrior"
-    )
 
 
 def test_marcas_reales_nuevas() -> None:

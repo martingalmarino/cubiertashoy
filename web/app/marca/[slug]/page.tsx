@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { MedidaFaq } from "@/components/MedidaFaq";
@@ -23,6 +23,7 @@ import {
 import {
   displayMarcaNombre,
   displayModeloNombre,
+  marcaAliasRedirectTarget,
 } from "@/lib/marca-nombre";
 import { faqPageJsonLd, resolveSeoCopy } from "@/lib/seo-copy";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
@@ -30,6 +31,21 @@ import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
+
+type MarcaCatalogEntry = Awaited<ReturnType<typeof getMarcaCatalog>>[number];
+
+/**
+ * Alias sin ofertas (p. ej. /marca/maxisport cuando ya no hay filas
+ * Maxisport) → 301 a la canónica. Con ofertas, se queda.
+ */
+function redirectAliasIfEmpty(
+  slug: string,
+  catalog: MarcaCatalogEntry[]
+): void {
+  const entry = catalog.find((m) => m.slug === slug);
+  const target = marcaAliasRedirectTarget(slug, entry?.ofertasCount);
+  if (target) permanentRedirect(`/marca/${target}`);
+}
 
 export async function generateStaticParams() {
   const slugs = await getIndexableMarcaSlugs();
@@ -41,6 +57,7 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const catalog = await getMarcaCatalog();
+  redirectAliasIfEmpty(slug, catalog);
   const marca = catalog.find((m) => m.slug === slug);
   if (!marca) {
     return {
@@ -76,6 +93,7 @@ export async function generateMetadata({
 export default async function MarcaPage({ params }: PageProps) {
   const { slug } = await params;
   const catalog = await getMarcaCatalog();
+  redirectAliasIfEmpty(slug, catalog);
   const marca = catalog.find((m) => m.slug === slug);
   if (!marca) notFound();
 

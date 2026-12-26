@@ -1,12 +1,13 @@
 """Normalización central de marcas de cubiertas (alias + lista conocida).
 
 Prioridad de resolución:
-  1) brand de la tienda, si es conocida o tiene alias;
-  2) marca del título, solo si (1) falta o no se reconoce;
-  3) si el título nombra varias, la comercial (primera en el texto),
-     no el fabricante ni la línea.
+  (a) brand placeholder (Generico, vacío, …) → marca del título;
+  (b) título nombra otra marca conocida y NO nombra la de la tienda
+      (ni sus aliases) → gana el título;
+  (c) en cualquier otro caso → manda la marca de la tienda.
 
-Sin match → None (descartar oferta). Nunca inventa marcas nuevas.
+Si el título nombra varias, la comercial es la primera en el texto
+(no el fabricante ni la línea). Sin match → None (descartar oferta).
 """
 
 from __future__ import annotations
@@ -17,6 +18,32 @@ import unicodedata
 from typing import Optional
 
 log = logging.getLogger("scrapers.marcas")
+
+# Brand de tienda que no es marca real → se ignora y se usa el título.
+_PLACEHOLDER_BRAND_SLUGS: frozenset[str] = frozenset(
+    {
+        "generico",
+        "generica",
+        "generic",
+        "sin-marca",
+        "sinmarca",
+        "s-m",
+        "sm",
+        "n-a",
+        "na",
+        "none",
+        "null",
+        "unknown",
+        "desconocida",
+        "desconocido",
+        "otra",
+        "otro",
+        "otros",
+        "varios",
+        "marca",
+        "no-aplica",
+    }
+)
 
 # Nombres canónicos (grafía comercial).
 KNOWN_BRANDS: tuple[str, ...] = (
@@ -85,8 +112,7 @@ BRAND_ALIASES: dict[str, str] = {
     "laufer": "Laufenn",
     "rango": "Fate",
     "nakan": "Nankang",
-    "generico": "Sonix",
-    "genérico": "Sonix",
+    # Generico/Genérico es placeholder: NO alias a Sonix (sale del título).
     "saracho-neumaticos": "BFGoodrich",
     "saracho-neumáticos": "BFGoodrich",
     "saracho": "BFGoodrich",
@@ -204,6 +230,14 @@ def canonicalize_brand(raw: str) -> Optional[str]:
     return _KNOWN_BY_SLUG.get(slug)
 
 
+def is_placeholder_brand(raw: Optional[str]) -> bool:
+    """True si el brand de tienda está vacío o es un placeholder (Generico, …)."""
+    if raw is None or not str(raw).strip():
+        return True
+    slug = marca_to_slug(str(raw))
+    return not slug or slug in _PLACEHOLDER_BRAND_SLUGS
+
+
 def match_brand_in_title(titulo: str) -> Optional[str]:
     """
     Marca comercial en el título: la que aparece primero (izquierda → derecha).
@@ -224,6 +258,22 @@ def match_brand_in_title(titulo: str) -> Optional[str]:
     return best[1] if best else None
 
 
+def brands_mentioned_in_title(titulo: str) -> set[str]:
+    """Canónicos mencionados en el título (incluye aliases resueltos)."""
+    if not titulo:
+        return set()
+    found: set[str] = set()
+    for pattern, brand in _BRAND_PATTERNS:
+        if pattern.search(titulo):
+            found.add(brand)
+    return found
+
+
+def title_mentions_canonical(titulo: str, canonical: str) -> bool:
+    """True si el título nombra `canonical` o alguno de sus aliases."""
+    return canonical in brands_mentioned_in_title(titulo)
+
+
 def resolve_marca(
     brand_hint: Optional[str],
     titulo: str,
@@ -233,15 +283,37 @@ def resolve_marca(
     """
     Resuelve marca canónica.
 
-    1) Brand de la tienda si es conocida / alias.
-    2) Marca del título (comercial = primera en el texto).
-    3) None → descartar (nunca inventar marca).
+    (a) Placeholder / vacío → título.
+    (b) Título nombra otra marca conocida y no nombra la de la tienda → título.
+    (c) En cualquier otro caso → marca de la tienda (si es conocida).
+    Sin match → None (nunca inventar marca).
     """
+    from_title = match_brand_in_title(titulo)
+
+    if is_placeholder_brand(brand_hint):
+        if from_title:
+            return from_title
+        if discard_unknown:
+            log.warning(
+                "marca desconocida (descartada) brand=%r titulo=%r",
+                brand_hint,
+                (titulo or "")[:120],
+            )
+            return None
+        return None
+
     from_hint = canonicalize_brand(brand_hint or "")
     if from_hint:
+        # (b) título con otra marca y sin mencionar la de la tienda → título.
+        if (
+            from_title
+            and from_title != from_hint
+            and not title_mentions_canonical(titulo, from_hint)
+        ):
+            return from_title
+        # (c) manda la tienda.
         return from_hint
 
-    from_title = match_brand_in_title(titulo)
     if from_title:
         return from_title
 
