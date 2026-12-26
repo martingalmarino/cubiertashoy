@@ -51,6 +51,19 @@ describe("autoTitle", () => {
     assert.ok(t.length <= 60, `largo ${t.length}: ${t}`);
     assert.equal(t.includes("precios"), false);
   });
+
+  it("Corsa Classic incluye Corsa en el title", () => {
+    const desdeLabel = formatARS(85_500);
+    const t = autoTitle({
+      slug: "chevrolet-corsa-classic",
+      modelo: "Corsa Classic",
+      medidaLabel: "175/65 R14",
+      desdeLabel,
+    });
+    assert.match(t, /Corsa y Corsa Classic/);
+    assert.match(t, /175\/65 R14/);
+    assert.ok(t.length <= 60, `largo ${t.length}: ${t}`);
+  });
 });
 
 describe("autoH1", () => {
@@ -65,6 +78,13 @@ describe("autoH1", () => {
     assert.equal(
       autoH1("Citroën Berlingo", "175/65 R14"),
       "Cubiertas para Citroën Berlingo: medida 175/65 R14"
+    );
+  });
+
+  it("Corsa Classic suma Corsa al H1", () => {
+    assert.equal(
+      autoH1("Chevrolet Corsa Classic", "175/65 R14", "chevrolet-corsa-classic"),
+      "Cubiertas para Chevrolet Corsa y Corsa Classic: medida 175/65 R14"
     );
   });
 });
@@ -104,5 +124,18 @@ describe("autoDescription", () => {
       desdeLabel: formatARS(90_000),
     });
     assert.match(d, /^La Chevrolet S10/);
+  });
+
+  it("Corsa Classic menciona Corsa y Corsa Classic", () => {
+    const d = autoDescription({
+      slug: "chevrolet-corsa-classic",
+      label: "Chevrolet Corsa Classic",
+      medidaLabel: "175/65 R14",
+      rodado: 14,
+      desdeLabel: formatARS(85_500),
+    });
+    assert.match(d, /Chevrolet Corsa y el Corsa Classic/);
+    assert.match(d, /175\/65 R14/);
+    assert.ok(d.length <= 160, `largo ${d.length}`);
   });
 });

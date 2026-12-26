@@ -309,14 +309,8 @@ Sí, todos los precios son por unidad. Si una tienda vende un kit de 2 o 4, divi
 
 ## `/auto/renault-sandero` — Renault Sandero
 
-**Title:** Cubiertas para Sandero: medida 185/65 R15 y precios desde {precio_min} | Precio Neumáticos
-
-**Meta:** El Sandero (desde 2015) usa cubiertas 185/65 R15; el Stepway, 205/55 R16. Precios desde {precio_min} por unidad. Confirmá la medida en el flanco.
-
-**H1:** Cubiertas para Renault Sandero: medida 185/65 R15
-
 ### Lead
-El Renault Sandero (desde 2015) usa habitualmente cubiertas 185/65 R15 en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos de la medida seleccionada arrancan en {precio_min} por unidad. El Stepway usa 205/55 R16. Mirá todas las ofertas en [185/65 R15](/medida/185-65-r15) o en [205/55 R16](/medida/205-55-r16) si es Stepway.
+El Renault Sandero (desde 2015) usa habitualmente cubiertas 185/65 R15 en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos {medida_label} arrancan en {precio_min} por unidad. El Stepway usa 205/55 R16. Mirá todas las ofertas en [185/65 R15](/medida/185-65-r15) o en [205/55 R16](/medida/205-55-r16) si es Stepway.
 
 ### FAQs
 **¿Qué cubiertas lleva el Renault Sandero?**  
@@ -326,7 +320,7 @@ El Sandero (desde 2015) usa habitualmente 185/65 R15, según nuestro catálogo. 
 Sí. Según nuestro catálogo, el Stepway usa 205/55 R16 y el Sandero, 185/65 R15. Cambian el ancho, el perfil y el diámetro de llanta, así que no se intercambian sin cambiar la llanta.
 
 **¿Cuánto salen las cubiertas para Sandero?**  
-Al {fecha_actualizacion}, las de la medida seleccionada arrancan en {precio_min} por unidad. En la página de esa medida podés comparar marcas, tiendas y cuotas.
+Al {fecha_actualizacion}, las cubiertas {medida_label} arrancan en {precio_min} por unidad. En la página de esa medida podés comparar marcas, tiendas y cuotas.
 
 **¿Los precios son por cubierta o por el juego?**  
 Son por unidad. Si una tienda publica un kit de 2 o 4 cubiertas, dividimos el precio para que todas las ofertas se comparen igual.

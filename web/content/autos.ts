@@ -325,10 +325,10 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
   "renault-sandero": {
     slug: "renault-sandero",
     path: "/auto/renault-sandero",
-    title: "Cubiertas para Sandero: medida 185/65 R15 y precios desde {precio_min} | Precio Neumáticos",
-    metaDescription: "El Sandero (desde 2015) usa cubiertas 185/65 R15; el Stepway, 205/55 R16. Precios desde {precio_min} por unidad. Confirmá la medida en el flanco.",
-    h1: "Cubiertas para Renault Sandero: medida 185/65 R15",
-    lead: "El Renault Sandero (desde 2015) usa habitualmente cubiertas 185/65 R15 en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos de la medida seleccionada arrancan en {precio_min} por unidad. El Stepway usa 205/55 R16. Mirá todas las ofertas en [185/65 R15](/medida/185-65-r15) o en [205/55 R16](/medida/205-55-r16) si es Stepway.",
+    title: "",
+    metaDescription: "",
+    h1: "",
+    lead: "El Renault Sandero (desde 2015) usa habitualmente cubiertas 185/65 R15 en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos {medida_label} arrancan en {precio_min} por unidad. El Stepway usa 205/55 R16. Mirá todas las ofertas en [185/65 R15](/medida/185-65-r15) o en [205/55 R16](/medida/205-55-r16) si es Stepway.",
     secciones: [
     ],
     faqs: [
@@ -342,7 +342,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿Cuánto salen las cubiertas para Sandero?",
-        a: "Al {fecha_actualizacion}, las de la medida seleccionada arrancan en {precio_min} por unidad. En la página de esa medida podés comparar marcas, tiendas y cuotas.",
+        a: "Al {fecha_actualizacion}, las cubiertas {medida_label} arrancan en {precio_min} por unidad. En la página de esa medida podés comparar marcas, tiendas y cuotas.",
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",

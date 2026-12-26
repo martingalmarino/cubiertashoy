@@ -19,6 +19,22 @@ const nextConfig: NextConfig = {
         destination: "https://www.precioneumaticos.com.ar/:path*",
         permanent: true,
       },
+      // Aliases SEO → página canónica (antes del notFound de /auto/[slug]).
+      {
+        source: "/auto/renault-stepway",
+        destination: "/auto/renault-sandero?version=Stepway",
+        permanent: true,
+      },
+      {
+        source: "/auto/renault-sandero-stepway",
+        destination: "/auto/renault-sandero?version=Stepway",
+        permanent: true,
+      },
+      {
+        source: "/auto/chevrolet-corsa",
+        destination: "/auto/chevrolet-corsa-classic",
+        permanent: true,
+      },
     ];
   },
 };

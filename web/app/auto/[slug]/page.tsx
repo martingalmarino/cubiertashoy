@@ -129,6 +129,7 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
     ? resolveSeoCopy(rawCopy, {
         precio_min: desde != null ? formatARS(desde) : null,
         fecha_actualizacion: fechaCopy,
+        medida_label: selected.medidaLabel,
       })
     : null;
   const otrosAutos = getOtrosAutos(slug);
