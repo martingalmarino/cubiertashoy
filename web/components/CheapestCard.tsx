@@ -8,6 +8,7 @@ import { DiscountBadge } from "@/components/DiscountBadge";
 import { StoreLogo } from "@/components/StoreLogo";
 import { trackClickTienda } from "@/lib/analytics";
 import { formatARS } from "@/lib/format";
+import { displayMarcaNombre } from "@/lib/marca-nombre";
 import { outboundHref, outboundRel } from "@/lib/outbound";
 import type { OfertaEnriquecida } from "@/lib/types";
 
@@ -45,7 +46,7 @@ export function CheapestCard({
       <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
           <h2 className="line-clamp-2 text-sm font-medium text-tinta-700 md:text-base">
-            {oferta.marca} {oferta.modelo}{" "}
+            {displayMarcaNombre(oferta.marca)} {oferta.modelo}{" "}
             <span className="font-mono text-sm font-medium tabular-nums text-tinta-500">
               {oferta.indice}
             </span>

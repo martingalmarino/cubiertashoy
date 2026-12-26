@@ -27,6 +27,10 @@ export type Oferta = {
   affiliateUrl?: string;
   actualizadoHaceHoras: number;
   ejemplo: boolean;
+  /** Título crudo de la tienda (para filtrar accesorios). */
+  tituloOriginal?: string;
+  /** Unidades del paquete en origen (kits). Precio ya suele venir por unidad. */
+  unidadesPorPaquete?: number;
 };
 
 export type HistorialPunto = {

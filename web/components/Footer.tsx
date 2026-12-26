@@ -83,7 +83,7 @@ export function Footer() {
             </li>
             <li>
               <Link
-                href="/marca/fate"
+                href="/marca"
                 className="inline-flex h-10 items-center transition-colors hover:text-papel"
               >
                 Marcas

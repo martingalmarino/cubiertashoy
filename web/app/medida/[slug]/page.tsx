@@ -174,7 +174,7 @@ export default async function MedidaPage({ params }: PageProps) {
         "@type": "ListItem",
         position: 2,
         name: "Medidas",
-        item: `${base}/#medidas`,
+        item: `${base}/medidas`,
       },
       {
         "@type": "ListItem",
@@ -228,7 +228,7 @@ export default async function MedidaPage({ params }: PageProps) {
         <Breadcrumbs
           items={[
             { label: "Inicio", href: "/" },
-            { label: "Medidas", href: "/#medidas" },
+            { label: "Medidas", href: "/medidas" },
             { label: medida.label },
           ]}
         />
@@ -238,6 +238,12 @@ export default async function MedidaPage({ params }: PageProps) {
           <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-tinta-900 sm:text-4xl lg:text-[44px] lg:leading-[1.1]">
             {copy?.h1 || `Precio de neumáticos ${medida.label} hoy`}
           </h1>
+          {!copy ? (
+            <p className="max-w-2xl text-tinta-500">
+              Compará neumáticos y cubiertas {medida.label} por unidad en
+              tiendas de Argentina. Precio en efectivo, tarjeta y cuotas.
+            </p>
+          ) : null}
           <p className="flex flex-wrap items-center gap-2 text-tinta-500">
             <span className="relative inline-flex size-2.5" aria-hidden>
               <span className="absolute inset-0 animate-ping rounded-full bg-ahorro-600/40" />
@@ -302,9 +308,15 @@ export default async function MedidaPage({ params }: PageProps) {
               />
             </div>
 
-            <div className="my-10">
+            <section className="my-10" aria-labelledby="cubiertas-tiendas">
+              <h2
+                id="cubiertas-tiendas"
+                className="mb-4 text-xl font-semibold tracking-[-0.02em] text-tinta-900 md:text-2xl"
+              >
+                Cubiertas {medida.label} en tiendas
+              </h2>
               <StoreTable ofertas={ofertas} />
-            </div>
+            </section>
           </>
         )}
 

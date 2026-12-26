@@ -46,10 +46,13 @@ export async function POST(req: NextRequest) {
   }
 
   revalidatePath("/", "layout");
+  revalidatePath("/sitemap.xml");
+  revalidatePath("/marca");
   revalidateTag("ofertas", "max");
   revalidateTag("historial", "max");
+  revalidateTag("precios", "max");
 
-  const paths: string[] = ["/"];
+  const paths: string[] = ["/", "/sitemap.xml", "/marca"];
   for (const slug of slugs) {
     const path = `/medida/${slug}`;
     revalidatePath(path);

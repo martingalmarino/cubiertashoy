@@ -14,6 +14,7 @@ import { AutoVersionPicker } from "@/components/AutoVersionPicker";
 import { getAutoCopy } from "@/content/autos";
 import localidadesJson from "@/data/localidades.json";
 import {
+  getMedida,
   getOfertas,
   getPrecioDesde,
   getVehicle,
@@ -30,6 +31,28 @@ type PageProps = {
   searchParams: Promise<{ version?: string; anio?: string }>;
 };
 
+function autoSeo(input: {
+  label: string;
+  modelo: string;
+  medidaLabel: string;
+  rodado: number | null;
+  desde: number | null;
+}) {
+  const desdeLabel = input.desde != null ? formatARS(input.desde) : null;
+  const title =
+    desdeLabel != null
+      ? `Cubiertas para ${input.modelo}: medida ${input.medidaLabel} y precios desde ${desdeLabel} | ${SITE_NAME_SHORT}`
+      : `Cubiertas para ${input.modelo}: medida ${input.medidaLabel} | ${SITE_NAME_SHORT}`;
+  const rodadoBit =
+    input.rodado != null ? ` (rodado ${input.rodado})` : "";
+  const description =
+    desdeLabel != null
+      ? `El ${input.modelo} usa habitualmente cubiertas ${input.medidaLabel}${rodadoBit}. Mirá las más baratas hoy desde ${desdeLabel} y compará tiendas. Confirmá la medida en el flanco.`
+      : `El ${input.modelo} usa habitualmente cubiertas ${input.medidaLabel}${rodadoBit}. Compará tiendas en Argentina. Confirmá la medida en el flanco.`;
+  const h1 = `Cubiertas para ${input.label}: medida ${input.medidaLabel}`;
+  return { title, description, h1 };
+}
+
 export function generateStaticParams() {
   return getVehicles().map((v) => ({ slug: v.slug }));
 }
@@ -43,23 +66,24 @@ export async function generateMetadata({
   const label = `${vehicle.marca} ${vehicle.modelo}`;
   const selected = pickDefaultVehicleSize(vehicle, null, null);
   const desde = await getPrecioDesde(selected.medidaSlug);
-  const rawCopy = getAutoCopy(slug);
-  const resolved = rawCopy
-    ? resolveSeoCopy(rawCopy, {
-        precio_min: desde != null ? formatARS(desde) : null,
-      })
-    : null;
-  const title =
-    resolved?.title ||
-    `Cubiertas para ${label}: medida y precios | ${SITE_NAME_SHORT}`;
-  const description =
-    resolved?.metaDescription ||
-    `Medida habitual y precios de cubiertas/neumáticos para ${label}. Compará tiendas en Argentina.`;
+  const medida = getMedida(selected.medidaSlug);
+  const seo = autoSeo({
+    label,
+    modelo: vehicle.modelo,
+    medidaLabel: selected.medidaLabel,
+    rodado: medida?.rodado ?? null,
+    desde,
+  });
   return {
-    title: { absolute: title },
-    description,
+    title: { absolute: seo.title },
+    description: seo.description,
     alternates: { canonical: `/auto/${vehicle.slug}` },
-    openGraph: { title, description, locale: "es_AR", type: "website" },
+    openGraph: {
+      title: seo.title,
+      description: seo.description,
+      locale: "es_AR",
+      type: "website",
+    },
   };
 }
 
@@ -83,6 +107,14 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
   const label = `${vehicle.marca} ${vehicle.modelo}`;
   const base = getSiteUrl();
   const pageUrl = `${base}/auto/${vehicle.slug}`;
+  const medidaMeta = getMedida(selected.medidaSlug);
+  const seo = autoSeo({
+    label,
+    modelo: vehicle.modelo,
+    medidaLabel: selected.medidaLabel,
+    rodado: medidaMeta?.rodado ?? null,
+    desde,
+  });
 
   const otherSizes = [
     ...new Map(
@@ -111,8 +143,8 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
           a: "Algunos modelos admiten equivalentes. Si cambiás medida, verificá que entre en el guardabarros y respetá el índice de carga/velocidad.",
         },
         {
-          q: "¿Los precios son por unidad?",
-          a: "Sí. Si una tienda publica kit x2 o x4, mostramos el precio dividido por unidad.",
+          q: "¿Los precios son por cubierta?",
+          a: "Sí, todos los precios son por unidad; si una tienda vende el kit, lo dividimos.",
         },
       ];
 
@@ -145,7 +177,7 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
 
         <header className="mt-6 max-w-3xl sm:mt-8">
           <h1 className="text-3xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-4xl lg:text-[40px] lg:leading-[1.1]">
-            {copy?.h1 || `Cubiertas para ${label}`}
+            {seo.h1}
           </h1>
           {!copy ? (
             <p className="mt-2 text-tinta-500">

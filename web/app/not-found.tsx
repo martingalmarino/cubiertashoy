@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { MedidaSearch } from "@/components/MedidaSearch";
 import { FlatTire } from "@/components/visual/FlatTire";
 import { getMedidas } from "@/lib/data";
+
+export const metadata: Metadata = {
+  title: "No encontrada",
+  robots: { index: false, follow: false },
+};
 
 export default function NotFound() {
   const medidas = getMedidas();
@@ -13,7 +19,7 @@ export default function NotFound() {
         404
       </p>
       <h1 className="mt-2 text-3xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-4xl">
-        No encontramos esa medida
+        No encontramos esa página
       </h1>
       <p className="mt-3 max-w-md text-tinta-500">
         Puede que el enlace esté mal o que todavía no la tengamos. Buscá por
