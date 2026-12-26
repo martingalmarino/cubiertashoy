@@ -21,11 +21,18 @@ const MEDIDAS: MedidaCombo[] = [
 ];
 
 const empty: MedidaSearchState = { ancho: "", perfil: "", rodado: "" };
+/** Estado inicial del buscador fuera de /medida (mismo default que MedidaSearch). */
 const default175: MedidaSearchState = {
   ancho: 175,
   perfil: 65,
   rodado: 14,
 };
+
+describe("default 175/65 R14 preseleccionado", () => {
+  it("resuelve slug sin tocar campos", () => {
+    assert.equal(resolveMedidaSlug(default175, MEDIDAS), "175-65-r14");
+  });
+});
 
 describe("optionsForField — cualquier orden", () => {
   it("sin selección, lista todos los anchos/perfiles/rodados", () => {

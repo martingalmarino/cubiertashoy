@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "tsx --test 'lib/**/*.test.ts'",
+    "test:medida-search": "node scripts/medida-search-playwright.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
