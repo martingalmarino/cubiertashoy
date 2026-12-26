@@ -12,6 +12,7 @@ import { SeoCopyArticle } from "@/components/SeoCopyArticle";
 import { getMarcaCopy } from "@/content/marcas";
 import {
   getIndexableMarcaSlugs,
+  getIndexableRodados,
   getLastSnapshotAt,
   getMarcaCatalog,
   getMedida,
@@ -110,8 +111,12 @@ export default async function MarcaPage({ params }: PageProps) {
   const base = getSiteUrl();
   const pageUrl = `${base}/marca/${slug}`;
   const marcasHub = `${base}/marca`;
-  const lastSnap = await getLastSnapshotAt();
+  const [lastSnap, indexableRodadosList] = await Promise.all([
+    getLastSnapshotAt(),
+    getIndexableRodados(),
+  ]);
   const relevado = lastSnap ? fechaActualizacionCopy(lastSnap) : null;
+  const indexableRodados = new Set(indexableRodadosList);
 
   const raw = getMarcaCopy(slug);
   const stats = await marcaCopyVars(slug);
@@ -134,6 +139,7 @@ export default async function MarcaPage({ params }: PageProps) {
         }),
       }
     : null;
+  const sinEditorial = !editorial;
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -208,7 +214,13 @@ export default async function MarcaPage({ params }: PageProps) {
           )}
 
           {/* Panel de datos en el encabezado */}
-          <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl
+            className={`mt-6 grid grid-cols-2 gap-3 ${
+              sinEditorial
+                ? "sm:grid-cols-3 lg:grid-cols-5"
+                : "sm:grid-cols-4"
+            }`}
+          >
             <div className="rounded-[20px] border border-borde bg-superficie p-4 shadow-card">
               <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
                 Desde
@@ -217,6 +229,16 @@ export default async function MarcaPage({ params }: PageProps) {
                 {formatARS(marca.precioMin)}
               </dd>
             </div>
+            {sinEditorial ? (
+              <div className="rounded-[20px] border border-borde bg-superficie p-4 shadow-card">
+                <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
+                  Hasta
+                </dt>
+                <dd className="mt-1 font-heading text-lg font-bold tabular-nums text-tinta-900">
+                  {formatARS(marca.precioMax)}
+                </dd>
+              </div>
+            ) : null}
             <div className="rounded-[20px] border border-borde bg-superficie p-4 shadow-card">
               <dt className="text-[11px] font-medium uppercase tracking-[0.08em] text-tinta-500">
                 Ofertas
@@ -272,12 +294,14 @@ export default async function MarcaPage({ params }: PageProps) {
                     <h3 className="font-heading text-base font-bold text-tinta-900">
                       Rodado R{rodado}
                     </h3>
-                    <Link
-                      href={`/rodado/${rodado}`}
-                      className="text-sm font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600"
-                    >
-                      Ver R{rodado}
-                    </Link>
+                    {indexableRodados.has(rodado) ? (
+                      <Link
+                        href={`/rodado/${rodado}`}
+                        className="text-sm font-medium text-accion-600 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-accion-600"
+                      >
+                        Ver R{rodado}
+                      </Link>
+                    ) : null}
                   </div>
                   <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {medidas.map((m) => (
