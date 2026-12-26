@@ -17,6 +17,11 @@ type PriceCardProps = {
 };
 
 export function PriceCard({ oferta, destacada }: PriceCardProps) {
+  const ctaLabel = `Ver en ${oferta.tiendaNombre}`;
+  const href = outboundHref(oferta);
+  const rel = outboundRel(oferta);
+  const onClick = () => trackClickTienda(oferta);
+
   return (
     <article
       className={cn(
@@ -50,15 +55,28 @@ export function PriceCard({ oferta, destacada }: PriceCardProps) {
             tarjeta {formatARS(oferta.precioTarjeta)}
           </p>
         </div>
+        {/* Mobile: círculo con flecha (sin cambios visuales). Desktop: CTA claro. */}
         <a
-          href={outboundHref(oferta)}
+          href={href}
           target="_blank"
-          rel={outboundRel(oferta)}
-          onClick={() => trackClickTienda(oferta)}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accion-600 text-white transition-colors hover:bg-accion-700 focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2"
-          aria-label={`Ver en ${oferta.tiendaNombre}`}
+          rel={rel}
+          onClick={onClick}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-accion-600 text-white transition-colors hover:bg-accion-700 focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2 md:hidden"
+          aria-label={ctaLabel}
         >
           <ArrowUpRight className="size-4" aria-hidden />
+        </a>
+        <a
+          href={href}
+          target="_blank"
+          rel={rel}
+          onClick={onClick}
+          aria-label={ctaLabel}
+          title={ctaLabel}
+          className="hidden h-11 max-w-[14.5rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accion-600 px-3 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-accion-700 focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2 md:inline-flex"
+        >
+          <span className="min-w-0 truncate">{ctaLabel}</span>
+          <ArrowUpRight className="size-4 shrink-0" aria-hidden />
         </a>
       </div>
 
