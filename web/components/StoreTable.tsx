@@ -11,7 +11,6 @@ import { formatARS } from "@/lib/format";
 import { isKitOffer, kitLabel, kitUnitsFromTitle } from "@/lib/kit";
 import {
   displayMarcaModelo,
-  displayMarcaNombre,
   marcaToSlug,
   uniqueMarcasForFilter,
 } from "@/lib/marca-nombre";
