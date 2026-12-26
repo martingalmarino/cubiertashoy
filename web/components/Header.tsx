@@ -15,6 +15,7 @@ const nav = [
   { href: "/marca", label: "Marcas" },
   { href: "/auto", label: "Autos" },
   { href: "/cuotas", label: "Cuotas" },
+  { href: "/guias", label: "Guías" },
 ] as const;
 
 type VehicleOption = {

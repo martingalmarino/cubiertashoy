@@ -53,6 +53,22 @@ export function Footer() {
             </li>
             <li>
               <Link
+                href="/guias"
+                className="inline-flex h-10 items-center transition-colors hover:text-papel"
+              >
+                Guías
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/informes/precios-neumaticos"
+                className="inline-flex h-10 items-center transition-colors hover:text-papel"
+              >
+                Informe de precios
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/#tiendas"
                 className="inline-flex h-10 items-center transition-colors hover:text-papel"
               >

@@ -16,15 +16,30 @@ export type SeoCopyEntry = {
   faqs: SeoCopyFaq[];
 };
 
-export type SeoCopyVars = {
-  precio_min?: string | null;
-  precio_mediana?: string | null;
-  n_tiendas?: string | null;
-  n_ofertas?: string | null;
-  fecha_actualizacion?: string | null;
-};
+/** Placeholders dinámicos; claves extra permitidas para piezas P1. */
+export type SeoCopyVars = Record<string, string | null | undefined>;
 
-const PLACEHOLDER_RE = /\{([a-z_]+)\}/g;
+const PLACEHOLDER_RE = /\{([a-z0-9_]+)\}/g;
+
+const CONDITIONAL_RE =
+  /\{si_([a-z0-9_]+)\}([\s\S]*?)\{\/si_\1\}/g;
+
+/** Activa/oculta bloques `{si_flag}…{/si_flag}` según vars truthy. */
+export function resolveConditionals(
+  template: string,
+  vars: SeoCopyVars
+): string {
+  return template.replace(CONDITIONAL_RE, (_full, flag: string, inner: string) => {
+    const v = vars[flag] ?? vars[`si_${flag}`];
+    const on =
+      v === "1" ||
+      v === "true" ||
+      v === "sí" ||
+      v === "si" ||
+      (typeof v === "string" && v.length > 0 && v !== "0" && v !== "false");
+    return on ? inner : "";
+  });
+}
 
 /** Reemplaza placeholders; si falta un dato, saca la frase/segmento que lo contiene. */
 export function resolveTemplate(
@@ -33,44 +48,52 @@ export function resolveTemplate(
 ): string {
   if (!template) return "";
 
-  let text = template;
+  let text = resolveConditionals(template, vars);
 
   // 1) Sustituir valores disponibles
   text = text.replace(PLACEHOLDER_RE, (full, key: string) => {
-    const v = vars[key as keyof SeoCopyVars];
+    const v = vars[key];
     return v != null && v !== "" ? v : full;
   });
 
   // 2) Sacá paréntesis / corchetes que aún tengan placeholders
-  text = text.replace(/\([^)]*\{[a-z_]+\}[^)]*\)/g, "");
-  text = text.replace(/\[[^\]]*\{[a-z_]+\}[^\]]*\]/g, "");
+  text = text.replace(/\([^)]*\{[a-z0-9_]+\}[^)]*\)/g, "");
+  text = text.replace(/\[[^\]]*\{[a-z0-9_]+\}[^\]]*\]/g, "");
 
   // 3) Títulos con pipes: dropear segmentos incompletos
-  if (text.includes("|") && /\{[a-z_]+\}/.test(text)) {
+  if (text.includes("|") && /\{[a-z0-9_]+\}/.test(text)) {
     text = text
       .split("|")
       .map((s) => s.trim())
-      .filter((s) => s.length > 0 && !/\{[a-z_]+\}/.test(s))
+      .filter((s) => s.length > 0 && !/\{[a-z0-9_]+\}/.test(s))
       .join(" | ");
   }
 
   // 4) Oraciones con placeholder pendiente
-  if (/\{[a-z_]+\}/.test(text)) {
+  if (/\{[a-z0-9_]+\}/.test(text)) {
     const parts = text.split(/(?<=[.!?…])\s+/);
     text = parts
-      .filter((p) => p.trim().length > 0 && !/\{[a-z_]+\}/.test(p))
+      .filter((p) => p.trim().length > 0 && !/\{[a-z0-9_]+\}/.test(p))
       .join(" ");
   }
 
-  // 5) Cláusulas residuales (em dash / guión largo) con placeholder
-  if (/\{[a-z_]+\}/.test(text)) {
+  // 5) Filas de tabla markdown con placeholder → sacar fila
+  if (/\{[a-z0-9_]+\}/.test(text)) {
+    text = text
+      .split("\n")
+      .filter((line) => !/\{[a-z0-9_]+\}/.test(line))
+      .join("\n");
+  }
+
+  // 6) Cláusulas residuales (em dash / guión largo) con placeholder
+  if (/\{[a-z0-9_]+\}/.test(text)) {
     text = text
       .split(/\s+[—–-]\s+/)
-      .filter((p) => !/\{[a-z_]+\}/.test(p))
+      .filter((p) => !/\{[a-z0-9_]+\}/.test(p))
       .join(" — ");
   }
 
-  // 6) Último recurso: borrar tokens {x}
+  // 7) Último recurso: borrar tokens {x}
   text = text.replace(PLACEHOLDER_RE, "");
 
   return text
@@ -79,6 +102,7 @@ export function resolveTemplate(
     .replace(/\(\s*\)/g, "")
     .replace(/\s+\|/g, " |")
     .replace(/\|\s+/g, "| ")
+    .replace(/\n{3,}/g, "\n\n")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
@@ -127,5 +151,34 @@ export function faqPageJsonLd(faqs: SeoCopyFaq[]) {
         text: f.a,
       },
     })),
+  };
+}
+
+export function articleJsonLd(input: {
+  headline: string;
+  url: string;
+  datePublished: string;
+  dateModified: string;
+  description?: string;
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: input.headline,
+    inLanguage: "es-AR",
+    datePublished: input.datePublished,
+    dateModified: input.dateModified,
+    description: input.description,
+    author: {
+      "@type": "Organization",
+      name: "Precio Neumáticos",
+      url: "https://www.precioneumaticos.com.ar/",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "Precio Neumáticos",
+      url: "https://www.precioneumaticos.com.ar/",
+    },
+    mainEntityOfPage: input.url,
   };
 }

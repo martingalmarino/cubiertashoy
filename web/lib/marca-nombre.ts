@@ -46,7 +46,7 @@ const MARCA_DISPLAY: Record<string, string> = {
   wanli: "Wanli",
   "west-lake": "West Lake",
   windforce: "Windforce",
-  xbri: "XBRI",
+  xbri: "Xbri",
   yokohama: "Yokohama",
 };
 

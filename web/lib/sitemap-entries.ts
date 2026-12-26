@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { listGuias } from "@/content/guias";
 import {
   getIndexableMarcaSlugs,
   getIndexableMedidaMarcaPairs,
@@ -123,6 +124,29 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     });
   }
+
+  entries.push({
+    url: `${base}/guias`,
+    lastModified: fallback,
+    changeFrequency: "weekly",
+    priority: 0.65,
+  });
+
+  for (const g of listGuias()) {
+    entries.push({
+      url: `${base}${g.path}`,
+      lastModified: fallback,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    });
+  }
+
+  entries.push({
+    url: `${base}/informes/precios-neumaticos`,
+    lastModified: fallback,
+    changeFrequency: "monthly",
+    priority: 0.7,
+  });
 
   return entries;
 }

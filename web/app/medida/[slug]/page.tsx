@@ -16,6 +16,7 @@ import { MobileStickyCta } from "@/components/MobileStickyCta";
 import { SeoCopyArticle } from "@/components/SeoCopyArticle";
 import { JsonLd } from "@/components/JsonLd";
 import { getMedidaCopy } from "@/content/medidas";
+import { getRodadoSeoCopy } from "@/content/rodados";
 import localidadesJson from "@/data/localidades.json";
 import {
   getAutosPorMedida,
@@ -265,12 +266,18 @@ export default async function MedidaPage({ params }: PageProps) {
             </span>
           </p>
           <div className="flex flex-wrap gap-2">
-            <Link
-              href={`/rodado/${medida.rodado}`}
-              className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm font-medium text-tinta-700 transition-colors hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600"
-            >
-              Rodado R{medida.rodado}
-            </Link>
+            {getRodadoSeoCopy(medida.rodado) ? (
+              <Link
+                href={`/rodado/${medida.rodado}`}
+                className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm font-medium text-tinta-700 transition-colors hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600"
+              >
+                Rodado R{medida.rodado}
+              </Link>
+            ) : (
+              <span className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm font-medium text-tinta-700">
+                Rodado R{medida.rodado}
+              </span>
+            )}
             <Link
               href="/cuotas"
               className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm font-medium text-tinta-700 transition-colors hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600"
