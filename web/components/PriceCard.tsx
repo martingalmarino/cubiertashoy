@@ -72,9 +72,10 @@ export function PriceCard({ oferta, destacada }: PriceCardProps) {
           rel={rel}
           onClick={onClick}
           aria-label={ctaLabel}
-          className="hidden h-11 max-w-[11rem] shrink-0 items-center justify-center gap-1.5 truncate rounded-lg bg-accion-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-accion-700 focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2 md:inline-flex"
+          title={ctaLabel}
+          className="hidden h-11 max-w-[14.5rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accion-600 px-3 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-accion-700 focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2 md:inline-flex"
         >
-          <span className="truncate">{ctaLabel}</span>
+          <span className="min-w-0 truncate">{ctaLabel}</span>
           <ArrowUpRight className="size-4 shrink-0" aria-hidden />
         </a>
       </div>

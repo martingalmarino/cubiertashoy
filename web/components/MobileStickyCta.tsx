@@ -62,9 +62,10 @@ export function MobileStickyCta({ oferta }: MobileStickyCtaProps) {
           rel={outboundRel(oferta)}
           onClick={() => trackClickTienda(oferta)}
           aria-label={`Ver en ${oferta.tiendaNombre}`}
-          className="inline-flex h-11 max-w-[11rem] shrink-0 items-center gap-1.5 rounded-full bg-accion-600 px-3 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2 sm:px-4"
+          title={`Ver en ${oferta.tiendaNombre}`}
+          className="inline-flex h-11 max-w-[13rem] shrink-0 items-center gap-1.5 rounded-full bg-accion-600 px-3 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2 sm:max-w-[14.5rem] sm:px-4"
         >
-          <span className="truncate">Ver en {oferta.tiendaNombre}</span>
+          <span className="min-w-0 truncate">Ver en {oferta.tiendaNombre}</span>
           <ArrowUpRight className="size-4 shrink-0" aria-hidden />
         </a>
       </div>

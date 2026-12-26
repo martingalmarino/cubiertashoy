@@ -269,7 +269,7 @@ export function StoreTable({ ofertas }: StoreTableProps) {
       </ul>
 
       <div className="hidden overflow-x-auto rounded-xl border border-borde bg-superficie shadow-card md:block">
-        <table className="w-full min-w-[52rem] table-fixed border-collapse text-sm">
+        <table className="w-full min-w-[56rem] table-fixed border-collapse text-sm">
           <colgroup>
             <col style={{ width: "7.5rem" }} />
             <col />
@@ -281,7 +281,7 @@ export function StoreTable({ ofertas }: StoreTableProps) {
               className="hidden lg:table-column"
               style={{ width: "5.75rem" }}
             />
-            <col style={{ width: "11.5rem" }} />
+            <col style={{ width: "14.5rem" }} />
           </colgroup>
           <thead>
             <tr className="border-b border-borde bg-fondo text-left text-[11px] uppercase tracking-[0.08em] text-tinta-500">
@@ -415,15 +415,18 @@ export function StoreTable({ ofertas }: StoreTableProps) {
                         rel={outboundRel(o)}
                         onClick={() => trackClickTienda(o)}
                         aria-label={`Ver en ${o.tiendaNombre}`}
+                        title={`Ver en ${o.tiendaNombre}`}
                         className={cn(
-                          "inline-flex h-11 w-full max-w-[11rem] items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-white transition-colors",
+                          "inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-white transition-colors",
                           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accion-600 focus-visible:ring-offset-2",
                           barata
                             ? "bg-ahorro-600 hover:brightness-95"
                             : "bg-accion-600 hover:bg-accion-700"
                         )}
                       >
-                        <span className="truncate">Ver en {o.tiendaNombre}</span>
+                        <span className="min-w-0 truncate">
+                          Ver en {o.tiendaNombre}
+                        </span>
                         <ArrowUpRight className="size-4 shrink-0" aria-hidden />
                       </a>
                     </td>
