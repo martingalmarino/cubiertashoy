@@ -304,7 +304,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
     title: "Cubiertas para Logan: medida 185/70 R14 y precios desde {precio_min} | Precio Neumáticos",
     metaDescription: "El Renault Logan usa habitualmente cubiertas 185/70 R14. Mirá las más baratas hoy desde {precio_min} por unidad y compará tiendas. Confirmá la medida en el flanco.",
     h1: "Cubiertas para Renault Logan: medida 185/70 R14",
-    lead: "El Renault Logan usa habitualmente cubiertas 185/70 R14, igual que el Sandero en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos 185/70 R14 arrancan en {precio_min} por unidad. Mirá todas las ofertas en [185/70 R14](/medida/185-70-r14).",
+    lead: "El Renault Logan usa habitualmente cubiertas 185/70 R14 en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos 185/70 R14 arrancan en {precio_min} por unidad. Mirá todas las ofertas en [185/70 R14](/medida/185-70-r14).",
     secciones: [
     ],
     faqs: [
@@ -314,7 +314,7 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
       },
       {
         q: "¿El Logan y el Sandero llevan la misma medida?",
-        a: "En nuestro catálogo, los dos figuran con 185/70 R14. Algunas generaciones o versiones pueden haber cambiado, así que revisá el flanco de tu cubierta.",
+        a: "No. En nuestro catálogo el Logan figura con 185/70 R14 y el Sandero (desde 2015) con 185/65 R15; el Stepway usa 205/55 R16. Revisá el flanco de tu cubierta.",
       },
       {
         q: "¿Los precios son por cubierta?",
@@ -325,24 +325,24 @@ export const AUTOS_COPY: Record<string, SeoCopyEntry> = {
   "renault-sandero": {
     slug: "renault-sandero",
     path: "/auto/renault-sandero",
-    title: "Cubiertas para Sandero: medida 185/70 R14 y precios desde {precio_min} | Precio Neumáticos",
-    metaDescription: "El Renault Sandero usa habitualmente cubiertas 185/70 R14. Mirá las más baratas hoy desde {precio_min} por unidad y compará tiendas. Confirmá la medida en el flanco.",
-    h1: "Cubiertas para Renault Sandero: medida 185/70 R14",
-    lead: "El Renault Sandero usa habitualmente cubiertas 185/70 R14 en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos 185/70 R14 arrancan en {precio_min} por unidad. Algunas versiones usan 185/65 R15. Mirá todas las ofertas en [185/70 R14](/medida/185-70-r14).",
+    title: "Cubiertas para Sandero: medida 185/65 R15 y precios desde {precio_min} | Precio Neumáticos",
+    metaDescription: "El Sandero (desde 2015) usa cubiertas 185/65 R15; el Stepway, 205/55 R16. Precios desde {precio_min} por unidad. Confirmá la medida en el flanco.",
+    h1: "Cubiertas para Renault Sandero: medida 185/65 R15",
+    lead: "El Renault Sandero (desde 2015) usa habitualmente cubiertas 185/65 R15 en nuestro catálogo. Al {fecha_actualizacion}, los neumáticos de la medida seleccionada arrancan en {precio_min} por unidad. El Stepway usa 205/55 R16. Mirá todas las ofertas en [185/65 R15](/medida/185-65-r15) o en [205/55 R16](/medida/205-55-r16) si es Stepway.",
     secciones: [
     ],
     faqs: [
       {
         q: "¿Qué cubiertas lleva el Renault Sandero?",
-        a: "El Sandero usa habitualmente 185/70 R14, según nuestro catálogo. Si el flanco de tu cubierta dice otra medida, por ejemplo 185/65 R15, seguí la de tu auto.",
+        a: "El Sandero (desde 2015) usa habitualmente 185/65 R15, según nuestro catálogo. El Stepway usa 205/55 R16. Si el flanco de tu cubierta dice otra medida, seguí la de tu auto.",
       },
       {
         q: "¿El Sandero Stepway lleva otra medida?",
-        a: "Puede llevar otra, porque el Stepway tiene otra altura y configuración. El nombre de la versión no alcanza: leé el flanco de la cubierta o consultá el manual.",
+        a: "Sí. Según nuestro catálogo, el Stepway usa 205/55 R16 y el Sandero, 185/65 R15. Cambian el ancho, el perfil y el diámetro de llanta, así que no se intercambian sin cambiar la llanta.",
       },
       {
         q: "¿Cuánto salen las cubiertas para Sandero?",
-        a: "Al {fecha_actualizacion}, las cubiertas 185/70 R14 arrancan en {precio_min} por unidad. En la página de esa medida podés comparar marcas, tiendas y cuotas.",
+        a: "Al {fecha_actualizacion}, las de la medida seleccionada arrancan en {precio_min} por unidad. En la página de esa medida podés comparar marcas, tiendas y cuotas.",
       },
       {
         q: "¿Los precios son por cubierta o por el juego?",

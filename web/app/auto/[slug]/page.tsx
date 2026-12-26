@@ -47,7 +47,8 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const vehicle = getVehicle(slug);
-  if (!vehicle) return { title: "Auto no encontrado" };
+  // Igual que el body: sin soft-404 con title "Auto no encontrado".
+  if (!vehicle) notFound();
   const label = `${vehicle.marca} ${vehicle.modelo}`;
   const selected = pickDefaultVehicleSize(vehicle, null, null);
   const desde = await getPrecioDesde(selected.medidaSlug);

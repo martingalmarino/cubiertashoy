@@ -389,16 +389,6 @@
       "modelo": "Kangoo",
       "sizes": [
         {
-          "version": "Kangoo I",
-          "anioDesde": 1998,
-          "anioHasta": 2007,
-          "medidaSlug": "165-70-r14",
-          "medidaLabel": "165/70 R14",
-          "original": true,
-          "fuente": "Manual de utilización Renault Kangoo (presiones / dimensiones neumáticos)",
-          "estado": "verificado"
-        },
-        {
           "version": "Kangoo II Life / Zen",
           "anioDesde": 2018,
           "anioHasta": null,
@@ -416,6 +406,16 @@
           "medidaLabel": "195/55 R16",
           "original": true,
           "fuente": "Brochure oficial Renault AR Kangoo (cdn.group.renault.com, Stepway)",
+          "estado": "verificado"
+        },
+        {
+          "version": "Kangoo I",
+          "anioDesde": 1998,
+          "anioHasta": 2007,
+          "medidaSlug": "165-70-r14",
+          "medidaLabel": "165/70 R14",
+          "original": true,
+          "fuente": "Manual de utilización Renault Kangoo (presiones / dimensiones neumáticos)",
           "estado": "verificado"
         }
       ]
