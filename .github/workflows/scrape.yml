@@ -5,6 +5,15 @@ on:
     # 08:00 y 20:00 hora Argentina (UTC−3) → 11:00 y 23:00 UTC
     - cron: "0 11,23 * * *"
   workflow_dispatch:
+    inputs:
+      indexnow_mode:
+        description: "IndexNow tras scrape (changed=deltas; full=medida/marca/auto)"
+        type: choice
+        options:
+          - changed
+          - full
+          - skip
+        default: changed
 
 permissions:
   contents: read
@@ -24,6 +33,7 @@ jobs:
       SITE_URL: ${{ secrets.SITE_URL }}
       REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
       ALERT_WEBHOOK: ${{ secrets.ALERT_WEBHOOK }}
+      INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
       # Opcional: proxy residencial si Frávega/Cloudflare bloquea IPs de Actions.
       SCRAPER_HTTP_PROXY: ${{ secrets.SCRAPER_HTTP_PROXY }}
       HTTPS_PROXY: ${{ secrets.SCRAPER_HTTP_PROXY }}
@@ -83,6 +93,22 @@ jobs:
             exit 1
           fi
           echo "Revalidate OK"
+
+      # IndexNow: avisa URLs con precios tocados. No tumba el scrape.
+      - name: IndexNow
+        continue-on-error: true
+        working-directory: scrapers
+        run: |
+          MODE="changed"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODE="${{ inputs.indexnow_mode }}"
+          fi
+          if [ "$MODE" = "skip" ] || [ -z "$MODE" ]; then
+            echo "IndexNow skip"
+            exit 0
+          fi
+          echo "IndexNow mode=$MODE"
+          python indexnow.py --mode "$MODE" --apply
 
       - name: Health checks
         working-directory: scrapers
