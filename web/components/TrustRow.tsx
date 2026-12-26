@@ -13,8 +13,8 @@ export function TrustRow({ tiendas }: TrustRowProps) {
     },
     {
       icon: RefreshCw,
-      title: "Monitoreo diario",
-      body: "cada 24 h",
+      title: "2 veces al día",
+      body: "precios frescos",
     },
     {
       icon: TrendingDown,

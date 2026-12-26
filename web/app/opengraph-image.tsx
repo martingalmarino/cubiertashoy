@@ -1,11 +1,18 @@
 import { ImageResponse } from "next/og";
+import { getActiveStoresCount } from "@/lib/data";
 
 export const alt =
   "Precio Neumáticos — compará precios de neumáticos y cubiertas por medida";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage() {
+  const nTiendas = await getActiveStoresCount();
+  const tiendasLine =
+    nTiendas > 0
+      ? `Cubiertas por medida, en las ${nTiendas} tiendas que monitoreamos.`
+      : "Cubiertas por medida, en las tiendas que monitoreamos.";
+
   return new ImageResponse(
     (
       <div
@@ -59,9 +66,7 @@ export default function OpenGraphImage() {
           >
             Compará el precio de tus neumáticos
           </div>
-          <div style={{ fontSize: 28, color: "#8A96A3" }}>
-            Cubiertas por medida, en las tiendas que monitoreamos.
-          </div>
+          <div style={{ fontSize: 28, color: "#8A96A3" }}>{tiendasLine}</div>
         </div>
 
         <div

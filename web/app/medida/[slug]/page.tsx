@@ -105,10 +105,13 @@ export async function generateMetadata({
       ? `Neumáticos ${medida.label}: desde ${desdeLabel} por unidad en ${resumen.tiendasCount} tiendas. También buscadas como cubiertas ${medida.label}.`
       : `Compará precios de neumáticos ${medida.label} en Argentina. También buscadas como cubiertas ${medida.label}.`);
 
+  const empty = ofertas.length === 0;
+
   return {
     title: { absolute: title },
     description,
     alternates: { canonical: `/medida/${medida.slug}` },
+    robots: empty ? { index: false, follow: true } : undefined,
     openGraph: {
       title,
       description,

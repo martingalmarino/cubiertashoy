@@ -2,11 +2,11 @@ import type { MetadataRoute } from "next";
 import {
   getIndexableMarcaSlugs,
   getIndexableMedidaMarcaPairs,
+  getIndexableMedidaSlugs,
   getIndexableRodados,
   getLastSnapshotAt,
   getLastSnapshotByMarca,
   getLastSnapshotByMedida,
-  getMedidas,
   getOfertasConCuotas,
   getVehicles,
   MIN_INDEXABLE_OFFERS,
@@ -18,9 +18,9 @@ export const SITEMAP_CHUNK_SIZE = 4500;
 
 export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl();
-  const medidas = getMedidas();
   const vehicles = getVehicles();
   const [
+    medidaSlugs,
     marcaSlugs,
     medidaMarca,
     rodados,
@@ -29,6 +29,7 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
     lastByMedida,
     lastByMarca,
   ] = await Promise.all([
+    getIndexableMedidaSlugs(),
     getIndexableMarcaSlugs(),
     getIndexableMedidaMarcaPairs(),
     getIndexableRodados(),
@@ -80,9 +81,10 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.3,
     },
-    ...medidas.map((m) => ({
-      url: `${base}/medida/${m.slug}`,
-      lastModified: lastForMedida(m.slug),
+    // Solo medidas con ≥1 oferta (0 ofertas → 200 + noindex, fuera del sitemap).
+    ...medidaSlugs.map((slug) => ({
+      url: `${base}/medida/${slug}`,
+      lastModified: lastForMedida(slug),
       changeFrequency: "daily" as const,
       priority: 0.9,
     })),

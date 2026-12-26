@@ -10,6 +10,7 @@ import { TiendasRow, type TiendaResumen } from "@/components/TiendasRow";
 import { TrustRow } from "@/components/TrustRow";
 import { FadeIn, Stagger, StaggerItem } from "@/components/motion/FadeIn";
 import {
+  getActiveStores,
   getAutosPopulares,
   getHistorial,
   getMedidas,
@@ -22,28 +23,37 @@ import {
 } from "@/lib/data";
 import { SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: {
-    absolute: "Precio neumáticos Argentina | compará cubiertas por medida",
-  },
-  description:
-    "Compará precios de neumáticos y cubiertas en tiendas de Argentina. Por medida o por auto, actualizado a diario.",
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: SITE_NAME,
-    description:
-      "Compará precios de neumáticos y cubiertas en tiendas de Argentina. Por medida o por auto.",
-    locale: "es_AR",
-    type: "website",
-    url: "/",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const nTiendas = await getActiveStores().then((s) => s.length);
+  const description =
+    nTiendas > 0
+      ? `Compará precios de neumáticos y cubiertas en ${nTiendas} ${nTiendas === 1 ? "tienda" : "tiendas"} de Argentina. Por medida o por auto, actualizado dos veces al día.`
+      : "Compará precios de neumáticos y cubiertas en tiendas de Argentina. Por medida o por auto, actualizado dos veces al día.";
+  return {
+    title: {
+      absolute: "Precio neumáticos Argentina | compará cubiertas por medida",
+    },
+    description,
+    alternates: { canonical: "/" },
+    openGraph: {
+      title: SITE_NAME,
+      description,
+      locale: "es_AR",
+      type: "website",
+      url: "/",
+    },
+  };
+}
 
 export default async function Home() {
   const medidas = getMedidas();
   const vehicles = getVehicleSearchIndex();
   const populares = getMedidasPopulares(12);
-  const masBuscadas = await getMedidasMasBuscadas(8);
+  const [masBuscadas, activeStores] = await Promise.all([
+    getMedidasMasBuscadas(8),
+    getActiveStores(),
+  ]);
+  const nTiendasActivas = activeStores.length;
   const autosPopularesBase = getAutosPopulares(12);
   const autosPopulares = await Promise.all(
     autosPopularesBase.map(async (a) => ({
@@ -91,6 +101,8 @@ export default async function Home() {
   const tiendas = [...tiendaMap.values()].sort((a, b) =>
     a.nombre.localeCompare(b.nombre, "es")
   );
+  // Conteo global de tiendas activas (no el subset con oferta en una medida).
+  const nTiendas = nTiendasActivas > 0 ? nTiendasActivas : tiendas.length;
 
   return (
     <>
@@ -104,7 +116,7 @@ export default async function Home() {
           <p className="mt-4 text-base text-tinta-500 md:text-lg">
             Cubiertas por medida, en las{" "}
             <strong className="font-semibold text-tinta-900">
-              {tiendas.length}
+              {nTiendas}
             </strong>{" "}
             tiendas que monitoreamos.
           </p>
@@ -116,13 +128,13 @@ export default async function Home() {
           <div className="mt-4 flex justify-center sm:mt-5">
             <OfertasHoyLine
               nOfertas={nOfertas}
-              nTiendas={tiendas.length}
+              nTiendas={nTiendas}
               actualizadoHaceHoras={actualizadoHaceHoras}
             />
           </div>
 
           <div className="mt-6 sm:mt-8">
-            <TrustRow tiendas={tiendas.length} />
+            <TrustRow tiendas={nTiendas} />
           </div>
         </div>
       </section>
@@ -207,7 +219,10 @@ export default async function Home() {
               Preguntas frecuentes
             </h2>
             <div className="mt-6">
-              <HomeFaq />
+              <HomeFaq
+                nTiendas={nTiendas}
+                tiendaNombres={activeStores.map((s) => s.nombre)}
+              />
             </div>
           </FadeIn>
         </div>

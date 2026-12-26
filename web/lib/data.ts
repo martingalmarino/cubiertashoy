@@ -607,6 +607,71 @@ export async function getMarcaCatalog(): Promise<
   return out.sort((a, b) => b.ofertasCount - a.ofertasCount);
 }
 
+/**
+ * Medidas con al menos 1 oferta de neumático.
+ * Sin ofertas → página 200 + noindex y fuera del sitemap.
+ */
+export async function getIndexableMedidaSlugs(): Promise<string[]> {
+  const rows = await Promise.all(
+    getMedidas().map(async (m) => ({
+      slug: m.slug,
+      count: (await getOfertas(m.slug)).length,
+    }))
+  );
+  return rows.filter((r) => r.count > 0).map((r) => r.slug);
+}
+
+export type ActiveStore = { slug: string; nombre: string };
+
+async function fetchActiveStoresFromDb(): Promise<ActiveStore[] | null> {
+  const url = databaseUrl();
+  if (!url) return null;
+  try {
+    const sql = neon(url);
+    // Tiendas activas que tienen al menos un producto activo con snapshot reciente.
+    const rows = (await sql`
+      SELECT DISTINCT s.slug, s.nombre
+      FROM stores s
+      JOIN products p ON p.store_id = s.id
+      JOIN price_snapshots ps ON ps.product_id = p.id
+      WHERE s.activo = TRUE
+        AND p.activo = TRUE
+        AND ps.captured_at > NOW() - (${SNAPSHOT_MAX_AGE_HOURS} * INTERVAL '1 hour')
+      ORDER BY s.nombre ASC
+    `) as { slug: string; nombre: string }[];
+    return rows.map((r) => ({ slug: r.slug, nombre: r.nombre }));
+  } catch (err) {
+    console.error("[data] fetchActiveStoresFromDb falló", err);
+    return null;
+  }
+}
+
+/** Tiendas activas con oferta reciente (fuente de verdad para “N tiendas”). */
+export async function getActiveStores(): Promise<ActiveStore[]> {
+  const cached = unstable_cache(
+    async () => {
+      const fromDb = await fetchActiveStoresFromDb();
+      if (fromDb != null && fromDb.length > 0) return fromDb;
+      // Fallback: tiendas que aparecen en ofertas (JSON de ejemplo o DB vacía).
+      const all = await getAllOfertas();
+      const map = new Map<string, string>();
+      for (const o of all) {
+        if (!map.has(o.tiendaId)) map.set(o.tiendaId, o.tiendaNombre);
+      }
+      return [...map.entries()]
+        .map(([slug, nombre]) => ({ slug, nombre }))
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    },
+    ["active-stores"],
+    { revalidate: DATA_REVALIDATE_SECONDS, tags: ["precios", "ofertas"] }
+  );
+  return cached();
+}
+
+export async function getActiveStoresCount(): Promise<number> {
+  return (await getActiveStores()).length;
+}
+
 /** Marcas con ≥ MIN_INDEXABLE_OFFERS (para hub /marca y sitemap). */
 export async function getIndexableMarcas(): Promise<
   Awaited<ReturnType<typeof getMarcaCatalog>>

@@ -15,16 +15,24 @@ export function EmptyMedida({ label, parecidas }: EmptyMedidaProps) {
         Todavía no tenemos precios para {label}
       </h2>
       <p className="mt-2 text-sm text-tinta-500">
-        Estamos sumando tiendas. Podés mirar medidas parecidas o avisarte cuando
-        haya (pronto).
+        Estamos sumando tiendas. Mirás medidas parecidas o volvés al inicio para
+        buscar otra.
       </p>
-      <button
-        type="button"
-        disabled
-        className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-full bg-accion-50 px-5 text-sm font-semibold text-accion-600 opacity-70"
-      >
-        Avisame cuando haya
-      </button>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+        <Link
+          href="/"
+          className="inline-flex h-12 items-center justify-center rounded-full border border-borde bg-fondo px-5 text-sm font-semibold text-tinta-900 transition-colors hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600"
+        >
+          Ir al inicio
+        </Link>
+        <button
+          type="button"
+          disabled
+          className="inline-flex h-12 items-center justify-center rounded-full bg-accion-50 px-5 text-sm font-semibold text-accion-600 opacity-70"
+        >
+          Avisame cuando haya
+        </button>
+      </div>
       {parecidas.length > 0 && (
         <ul className="mt-6 flex flex-wrap justify-center gap-2">
           {parecidas.map((m) => (
