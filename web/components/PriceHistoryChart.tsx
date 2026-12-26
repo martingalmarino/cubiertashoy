@@ -126,7 +126,7 @@ export function PriceHistoryChart({
     return (
       <section
         aria-labelledby="historial-heading"
-        className="rounded-[24px] border border-borde bg-superficie p-4 shadow-card sm:p-6"
+        className="min-h-[36.625rem] rounded-[24px] border border-borde bg-superficie p-4 shadow-card sm:min-h-[39.875rem] sm:p-6"
       >
         <h2
           id="historial-heading"
@@ -151,7 +151,7 @@ export function PriceHistoryChart({
   return (
     <section
       aria-labelledby="historial-heading"
-      className="rounded-[24px] border border-borde bg-superficie p-4 shadow-card sm:p-6"
+      className="min-h-[36.625rem] rounded-[24px] border border-borde bg-superficie p-4 shadow-card sm:min-h-[39.875rem] sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2
