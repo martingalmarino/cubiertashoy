@@ -1,4 +1,4 @@
-"""Scraper WooCommerce Store API: 360 Neumáticos."""
+"""Scrapers WooCommerce Store API: 360 Neumáticos, Neumater y Calzetta."""
 
 from __future__ import annotations
 
@@ -6,20 +6,23 @@ import logging
 from typing import Any, Optional
 
 from base import OfferRow, ScrapeResult, Scraper, extract_modelo, unit_price
+from filters import is_tire_title
+from marcas import resolve_marca
+from offers_util import drop_inflated_kits
 from parser import matches_size, parse_titulo
 
 log = logging.getLogger("scrapers.woo")
 
 PER_PAGE = 100
-# Categoría única del catálogo público (Store API /products/categories)
-CATEGORY_ID = 38  # "Productos" — todas las cubiertas listadas
 
 
 def _money(prices: dict[str, Any], key: str) -> Optional[int]:
     raw = prices.get(key)
     if raw is None or raw == "":
         return None
-    minor = int(prices.get("currency_minor_unit") or 2)
+    # currency_minor_unit puede ser 0 (ARS enteros); no usar `or 2`.
+    minor_raw = prices.get("currency_minor_unit")
+    minor = 2 if minor_raw is None or minor_raw == "" else int(minor_raw)
     return int(round(int(raw) / (10**minor)))
 
 
@@ -38,11 +41,22 @@ def _header(headers: Any, name: str) -> Optional[str]:
     return None
 
 
+def _brand_hint(product: dict[str, Any]) -> Optional[str]:
+    brands = product.get("brands") or []
+    if isinstance(brands, list) and brands:
+        name = (brands[0].get("name") or "").strip()
+        if name:
+            return name
+    return None
+
+
 def _offer_from_product(
     product: dict[str, Any],
     sizes: list[dict[str, Any]],
 ) -> Optional[OfferRow]:
     titulo = product.get("name") or ""
+    if not is_tire_title(titulo):
+        return None
     parsed = parse_titulo(titulo)
     if not parsed:
         return None
@@ -61,7 +75,9 @@ def _offer_from_product(
     precio_u = unit_price(precio, unidades)
     lista_u = unit_price(regular, unidades) if regular else None
 
-    marca = _guess_marca(titulo)
+    marca = resolve_marca(_brand_hint(product), titulo)
+    if not marca:
+        return None
     modelo = extract_modelo(titulo, marca, parsed)
 
     return OfferRow(
@@ -80,33 +96,14 @@ def _offer_from_product(
     )
 
 
-def _guess_marca(titulo: str) -> str:
-    skip = {
-        "cubierta",
-        "cubiertas",
-        "neumatico",
-        "neumáticos",
-        "neumaticos",
-        "kit",
-        "juego",
-    }
-    for part in titulo.replace("/", " ").split():
-        clean = part.strip(",.-")
-        if clean.lower() in skip:
-            continue
-        if clean.isdigit():
-            continue
-        if len(clean) >= 2:
-            return clean
-    return "—"
+class WooStoreScraper(Scraper):
+    """Lista el catálogo Store API paginando con X-WP-TotalPages."""
 
-
-class Woo360Scraper(Scraper):
-    store_slug = "360-neumaticos"
-    base_url = "https://360neumaticos.com.ar"
+    # Subclases definen store_slug, base_url y opcionalmente category_id.
+    category_id: Optional[int] = None
+    max_pages: int = 50
 
     def scrape(self, sizes: list[dict[str, Any]]) -> ScrapeResult:
-        """Lista el catálogo completo (categoría Productos) paginando con X-WP-TotalPages."""
         result = ScrapeResult()
         seen: set[str] = set()
         page = 1
@@ -114,10 +111,10 @@ class Woo360Scraper(Scraper):
         catalog_total = 0
 
         while page <= total_pages:
-            url = (
-                f"{self.base_url}/wp-json/wc/store/products"
-                f"?category={CATEGORY_ID}&per_page={PER_PAGE}&page={page}"
-            )
+            qs = f"per_page={PER_PAGE}&page={page}"
+            if self.category_id is not None:
+                qs = f"category={self.category_id}&{qs}"
+            url = f"{self.base_url.rstrip('/')}/wp-json/wc/store/products?{qs}"
             try:
                 resp = self.fetch_response(url)
                 headers = getattr(resp, "headers", {}) or {}
@@ -129,7 +126,8 @@ class Woo360Scraper(Scraper):
                     if tt and tt.isdigit():
                         catalog_total = int(tt)
                     log.info(
-                        "360 Store API: X-WP-Total=%s X-WP-TotalPages=%s",
+                        "%s Store API: X-WP-Total=%s X-WP-TotalPages=%s",
+                        self.store_slug,
                         catalog_total or "?",
                         total_pages,
                     )
@@ -168,15 +166,40 @@ class Woo360Scraper(Scraper):
             if len(data) < PER_PAGE and page >= total_pages:
                 break
             page += 1
-            if page > 50:
-                log.warning("360: tope de seguridad de paginación")
+            if page > self.max_pages:
+                log.warning("%s: tope de seguridad de paginación", self.store_slug)
                 break
 
+        before = len(result.offers)
+        result.offers = drop_inflated_kits(result.offers)
         log.info(
-            "360: catálogo API=%s, match seed=%s (páginas recorridas %s/%s)",
+            "%s: catálogo API=%s, match seed=%s (páginas %s/%s, kits inflados −%s)",
+            self.store_slug,
             catalog_total or "?",
             len(result.offers),
             min(page, total_pages),
             total_pages,
+            before - len(result.offers),
         )
         return result
+
+
+class Woo360Scraper(WooStoreScraper):
+    store_slug = "360-neumaticos"
+    base_url = "https://360neumaticos.com.ar"
+    # Categoría única del catálogo público (Store API /products/categories)
+    category_id = 38  # "Productos" — todas las cubiertas listadas
+
+
+class NeumaterScraper(WooStoreScraper):
+    store_slug = "neumater"
+    base_url = "https://neumater.com.ar"
+    category_id = None  # catálogo completo (~1100); filtro por medida seed
+    max_pages = 20
+
+
+class CalzettaScraper(WooStoreScraper):
+    store_slug = "calzetta"
+    base_url = "https://calzetta.com.ar"
+    category_id = None
+    max_pages = 20
