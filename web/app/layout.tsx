@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     template: `%s · ${SITE_NAME}`,
   },
   description:
-    "Compará precios de neumáticos y cubiertas en tiendas de Argentina. Por medida o por auto, actualizado a diario.",
+    "Compará precios de neumáticos y cubiertas en tiendas de Argentina. Por medida o por auto, actualizado dos veces al día.",
   applicationName: SITE_NAME,
   keywords: [
     "precio neumáticos",

@@ -14,6 +14,7 @@ import { AutoVersionPicker } from "@/components/AutoVersionPicker";
 import { getAutoCopy } from "@/content/autos";
 import localidadesJson from "@/data/localidades.json";
 import {
+  getMedida,
   getOfertas,
   getPrecioDesde,
   getVehicle,
@@ -21,9 +22,10 @@ import {
   isExampleData,
   pickDefaultVehicleSize,
 } from "@/lib/data";
+import { autoSeo } from "@/lib/auto-seo";
 import { formatARS } from "@/lib/format";
 import { faqPageJsonLd, resolveSeoCopy } from "@/lib/seo-copy";
-import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
+import { getSiteUrl } from "@/lib/site";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -43,23 +45,26 @@ export async function generateMetadata({
   const label = `${vehicle.marca} ${vehicle.modelo}`;
   const selected = pickDefaultVehicleSize(vehicle, null, null);
   const desde = await getPrecioDesde(selected.medidaSlug);
-  const rawCopy = getAutoCopy(slug);
-  const resolved = rawCopy
-    ? resolveSeoCopy(rawCopy, {
-        precio_min: desde != null ? formatARS(desde) : null,
-      })
-    : null;
-  const title =
-    resolved?.title ||
-    `Cubiertas para ${label}: medida y precios | ${SITE_NAME_SHORT}`;
-  const description =
-    resolved?.metaDescription ||
-    `Medida habitual y precios de cubiertas/neumáticos para ${label}. Compará tiendas en Argentina.`;
+  const medida = getMedida(selected.medidaSlug);
+  const seo = autoSeo({
+    slug: vehicle.slug,
+    label,
+    modelo: vehicle.modelo,
+    medidaLabel: selected.medidaLabel,
+    rodado: medida?.rodado ?? null,
+    desdeLabel: desde != null ? formatARS(desde) : null,
+  });
   return {
-    title: { absolute: title },
-    description,
+    // absolute: no aplicar el template `%s · Precio Neumáticos` del layout.
+    title: { absolute: seo.title },
+    description: seo.description,
     alternates: { canonical: `/auto/${vehicle.slug}` },
-    openGraph: { title, description, locale: "es_AR", type: "website" },
+    openGraph: {
+      title: seo.title,
+      description: seo.description,
+      locale: "es_AR",
+      type: "website",
+    },
   };
 }
 
@@ -83,6 +88,17 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
   const label = `${vehicle.marca} ${vehicle.modelo}`;
   const base = getSiteUrl();
   const pageUrl = `${base}/auto/${vehicle.slug}`;
+  const medidaMeta = getMedida(selected.medidaSlug);
+  const seo = autoSeo({
+    slug: vehicle.slug,
+    label,
+    modelo: vehicle.modelo,
+    medidaLabel: selected.medidaLabel,
+    rodado: medidaMeta?.rodado ?? null,
+    desdeLabel: desde != null ? formatARS(desde) : null,
+  });
+  // Regla SEO gana sobre copy.h1 (que a veces omite la medida o mete precio).
+  const h1 = seo.h1;
 
   const otherSizes = [
     ...new Map(
@@ -111,8 +127,8 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
           a: "Algunos modelos admiten equivalentes. Si cambiás medida, verificá que entre en el guardabarros y respetá el índice de carga/velocidad.",
         },
         {
-          q: "¿Los precios son por unidad?",
-          a: "Sí. Si una tienda publica kit x2 o x4, mostramos el precio dividido por unidad.",
+          q: "¿Los precios son por cubierta?",
+          a: "Sí, todos los precios son por unidad; si una tienda vende el kit, lo dividimos.",
         },
       ];
 
@@ -145,7 +161,7 @@ export default async function AutoPage({ params, searchParams }: PageProps) {
 
         <header className="mt-6 max-w-3xl sm:mt-8">
           <h1 className="text-3xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-4xl lg:text-[40px] lg:leading-[1.1]">
-            {copy?.h1 || `Cubiertas para ${label}`}
+            {h1}
           </h1>
           {!copy ? (
             <p className="mt-2 text-tinta-500">

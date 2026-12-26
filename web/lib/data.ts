@@ -3,6 +3,8 @@ import { neon } from "@neondatabase/serverless";
 import medidasJson from "@/data/medidas.json";
 import ofertasJson from "@/data/ofertas-ejemplo.json";
 import vehiclesJson from "@/data/vehicles.json";
+import { displayMarcaNombre, marcaToSlug } from "@/lib/marca-nombre";
+import { ACCESSORY_SQL_REGEX, filterTireOfertas } from "@/lib/oferta-tire";
 import { percentile } from "@/lib/stats";
 import type {
   AutoMedida,
@@ -14,6 +16,8 @@ import type {
   Vehicle,
   VehicleSizeOption,
 } from "@/lib/types";
+
+export { marcaToSlug } from "@/lib/marca-nombre";
 
 const medidas = medidasJson.medidas as Medida[];
 const ofertasEjemplo = ofertasJson.ofertas as Oferta[];
@@ -56,6 +60,8 @@ type DbOfferRow = {
   affiliate_url: string | null;
   marca: string;
   modelo: string;
+  titulo_original: string | null;
+  unidades_por_paquete: number | null;
   indice_carga: string | null;
   indice_velocidad: string | null;
   store_slug: string;
@@ -105,6 +111,9 @@ function rowToOferta(row: DbOfferRow): Oferta {
     affiliateUrl: row.affiliate_url ?? undefined,
     actualizadoHaceHoras: hoursSince(captured),
     ejemplo: false,
+    tituloOriginal: row.titulo_original ?? undefined,
+    // Scrapers ya guardan precio unitario; no re-dividir en filterTireOfertas.
+    unidadesPorPaquete: 1,
   };
 }
 
@@ -122,6 +131,8 @@ async function fetchOfertasFromDb(slug: string): Promise<Oferta[] | null> {
         p.affiliate_url,
         p.marca,
         p.modelo,
+        p.titulo_original,
+        p.unidades_por_paquete,
         p.indice_carga,
         p.indice_velocidad,
         s.slug AS store_slug,
@@ -159,17 +170,33 @@ async function fetchHistorialFromDb(
 
   try {
     const sql = neon(url);
+    // Historial desde snapshots, excluyendo accesorios (cadenas, etc.).
+    // No usamos size_daily_stats acá: esa vista aún puede incluir accesorios
+    // hasta el próximo refresh con el filtro en schema.sql.
+    const accessoryRe = `(^|[^[:alnum:]])(${ACCESSORY_SQL_REGEX})([^[:alnum:]]|$)`;
     const rows = (await sql`
       SELECT
         sz.slug AS size_slug,
-        sds.dia,
-        sds.mediana,
-        sds.min,
-        sds.max
-      FROM size_daily_stats sds
-      JOIN sizes sz ON sz.id = sds.size_id
-      WHERE sz.slug = ${slug}
-      ORDER BY sds.dia ASC
+        (ps.captured_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date AS dia,
+        MIN(ps.precio_unitario_efectivo) AS min,
+        PERCENTILE_CONT(0.5) WITHIN GROUP (
+          ORDER BY ps.precio_unitario_efectivo
+        )::INTEGER AS mediana,
+        MAX(ps.precio_unitario_efectivo) AS max
+      FROM price_snapshots ps
+      JOIN products p ON p.id = ps.product_id
+      JOIN sizes sz ON sz.id = p.size_id
+      WHERE p.activo = TRUE
+        AND sz.slug = ${slug}
+        AND NOT (
+          COALESCE(p.titulo_original, '') ~* ${accessoryRe}
+          OR COALESCE(p.modelo, '') ~* ${accessoryRe}
+          OR COALESCE(p.marca, '') ~* ${accessoryRe}
+        )
+      GROUP BY
+        sz.slug,
+        (ps.captured_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date
+      ORDER BY dia ASC
     `) as DbHistRow[];
 
     return rows.map((r) => {
@@ -271,7 +298,8 @@ export async function getOfertas(slug: string): Promise<OfertaEnriquecida[]> {
     cachedHistorial(slug),
   ]);
   const hist90 = hist.slice(-90);
-  return raw
+  // Solo neumáticos: excluye cadenas/accesorios del "desde", JSON-LD y tablas.
+  return filterTireOfertas(raw)
     .map((o) => ({
       ...o,
       descuento: classifyDiscount(o.precioAnterior, hist90),
@@ -513,15 +541,6 @@ export function isExampleData(ofertas: Oferta[]): boolean {
 /** Mínimo de ofertas reales para indexar páginas de marca / medida+marca / rodado. */
 export const MIN_INDEXABLE_OFFERS = 3;
 
-export function marcaToSlug(marca: string): string {
-  return marca
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
 export function ofertaMarcaSlug(o: Oferta): string {
   return marcaToSlug(o.marca);
 }
@@ -594,7 +613,7 @@ export async function getMarcaCatalog(): Promise<
 
     out.push({
       slug,
-      nombre: ofertas[0]!.marca,
+      nombre: displayMarcaNombre(slug, ofertas[0]!.marca),
       ofertasCount: ofertas.length,
       modelos,
       medidas,
@@ -603,6 +622,79 @@ export async function getMarcaCatalog(): Promise<
     });
   }
   return out.sort((a, b) => b.ofertasCount - a.ofertasCount);
+}
+
+/**
+ * Medidas con al menos 1 oferta de neumático.
+ * Sin ofertas → página 200 + noindex y fuera del sitemap.
+ */
+export async function getIndexableMedidaSlugs(): Promise<string[]> {
+  const rows = await Promise.all(
+    getMedidas().map(async (m) => ({
+      slug: m.slug,
+      count: (await getOfertas(m.slug)).length,
+    }))
+  );
+  return rows.filter((r) => r.count > 0).map((r) => r.slug);
+}
+
+export type ActiveStore = { slug: string; nombre: string };
+
+async function fetchActiveStoresFromDb(): Promise<ActiveStore[] | null> {
+  const url = databaseUrl();
+  if (!url) return null;
+  try {
+    const sql = neon(url);
+    // Tiendas activas que tienen al menos un producto activo con snapshot reciente.
+    const rows = (await sql`
+      SELECT DISTINCT s.slug, s.nombre
+      FROM stores s
+      JOIN products p ON p.store_id = s.id
+      JOIN price_snapshots ps ON ps.product_id = p.id
+      WHERE s.activo = TRUE
+        AND p.activo = TRUE
+        AND ps.captured_at > NOW() - (${SNAPSHOT_MAX_AGE_HOURS} * INTERVAL '1 hour')
+      ORDER BY s.nombre ASC
+    `) as { slug: string; nombre: string }[];
+    return rows.map((r) => ({ slug: r.slug, nombre: r.nombre }));
+  } catch (err) {
+    console.error("[data] fetchActiveStoresFromDb falló", err);
+    return null;
+  }
+}
+
+/** Tiendas activas con oferta reciente (fuente de verdad para “N tiendas”). */
+export async function getActiveStores(): Promise<ActiveStore[]> {
+  const cached = unstable_cache(
+    async () => {
+      const fromDb = await fetchActiveStoresFromDb();
+      if (fromDb != null && fromDb.length > 0) return fromDb;
+      // Fallback: tiendas que aparecen en ofertas (JSON de ejemplo o DB vacía).
+      const all = await getAllOfertas();
+      const map = new Map<string, string>();
+      for (const o of all) {
+        if (!map.has(o.tiendaId)) map.set(o.tiendaId, o.tiendaNombre);
+      }
+      return [...map.entries()]
+        .map(([slug, nombre]) => ({ slug, nombre }))
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    },
+    ["active-stores"],
+    { revalidate: DATA_REVALIDATE_SECONDS, tags: ["precios", "ofertas"] }
+  );
+  return cached();
+}
+
+export async function getActiveStoresCount(): Promise<number> {
+  return (await getActiveStores()).length;
+}
+
+/** Marcas con ≥ MIN_INDEXABLE_OFFERS (para hub /marca y sitemap). */
+export async function getIndexableMarcas(): Promise<
+  Awaited<ReturnType<typeof getMarcaCatalog>>
+> {
+  const catalog = await getMarcaCatalog();
+  return catalog.filter((m) => m.ofertasCount >= MIN_INDEXABLE_OFFERS);
 }
 
 export async function getIndexableMarcaSlugs(): Promise<string[]> {
@@ -646,7 +738,7 @@ export async function getMarcasEnMedida(
   return [...map.entries()]
     .map(([slug, list]) => ({
       slug,
-      nombre: list[0]!.marca,
+      nombre: displayMarcaNombre(slug, list[0]!.marca),
       count: list.length,
       precioDesde: Math.min(...list.map((o) => o.precioEfectivo)),
     }))
@@ -755,6 +847,48 @@ export async function getLastSnapshotByMedida(): Promise<Map<string, Date>> {
   const cached = unstable_cache(
     fetchLastSnapshotByMedida,
     ["last-snapshot-by-medida"],
+    { revalidate: DATA_REVALIDATE_SECONDS, tags: ["precios"] }
+  );
+  const pairs = await cached();
+  return new Map(pairs.map(([slug, iso]) => [slug, new Date(iso)]));
+}
+
+async function fetchLastSnapshotByMarca(): Promise<[string, string][]> {
+  const url = databaseUrl();
+  if (!url) return [];
+  try {
+    const sql = neon(url);
+    const rows = (await sql`
+      SELECT p.marca, MAX(ps.captured_at) AS last_at
+      FROM price_snapshots ps
+      JOIN products p ON p.id = ps.product_id
+      WHERE p.activo = TRUE
+      GROUP BY p.marca
+    `) as { marca: string; last_at: string | Date }[];
+    const bySlug = new Map<string, number>();
+    for (const r of rows) {
+      const slug = marcaToSlug(r.marca);
+      if (!slug) continue;
+      const d = r.last_at instanceof Date ? r.last_at : new Date(r.last_at);
+      if (Number.isNaN(d.getTime())) continue;
+      const prev = bySlug.get(slug) ?? 0;
+      if (d.getTime() > prev) bySlug.set(slug, d.getTime());
+    }
+    return [...bySlug.entries()].map(([slug, ms]) => [
+      slug,
+      new Date(ms).toISOString(),
+    ]);
+  } catch (err) {
+    console.error("[data] getLastSnapshotByMarca falló", err);
+    return [];
+  }
+}
+
+/** lastModified por marca (slug → Date). */
+export async function getLastSnapshotByMarca(): Promise<Map<string, Date>> {
+  const cached = unstable_cache(
+    fetchLastSnapshotByMarca,
+    ["last-snapshot-by-marca"],
     { revalidate: DATA_REVALIDATE_SECONDS, tags: ["precios"] }
   );
   const pairs = await cached();

@@ -1,8 +1,8 @@
 export function getMedidaFaqItems(medidaLabel: string) {
   return [
     {
-      q: `¿Cuánto sale una cubierta ${medidaLabel} hoy?`,
-      a: `En esta página ves el precio más bajo del día por unidad, la mediana y el historial de ${medidaLabel}. Los precios vienen de tiendas y pueden cambiar: verificá en la ficha antes de comprar.`,
+      q: `¿Cuánto salen las cubiertas ${medidaLabel} hoy?`,
+      a: `En esta página ves el precio más bajo del día por unidad, la mediana y el historial de neumáticos ${medidaLabel}. Los precios vienen de tiendas y pueden cambiar: verificá en la ficha antes de comprar.`,
     },
     {
       q: "¿El precio es por unidad o por kit?",

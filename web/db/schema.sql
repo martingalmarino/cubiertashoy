@@ -70,6 +70,7 @@ CREATE TABLE scrape_runs (
 );
 
 -- Agregados diarios por medida (refrescable tras scrapes).
+-- Excluye accesorios (cadenas / kits de cadena) del min/mediana/max.
 CREATE MATERIALIZED VIEW size_daily_stats AS
 SELECT
   p.size_id,
@@ -84,6 +85,11 @@ SELECT
 FROM price_snapshots ps
 JOIN products p ON p.id = ps.product_id
 WHERE p.activo = TRUE
+  AND NOT (
+    COALESCE(p.titulo_original, '') ~* '(^|[^[:alnum:]])(cadena|cadenas|snow[[:space:]]*chain|kit[[:space:]]+de[[:space:]]+cadenas?|juego[[:space:]]+de[[:space:]]+cadenas?|cadenas?[[:space:]]+para[[:space:]]+nieve|nieve[[:space:]]+y[[:space:]]+barro|cadena[[:space:]]+nieve)([^[:alnum:]]|$)'
+    OR COALESCE(p.modelo, '') ~* '(^|[^[:alnum:]])(cadena|cadenas|snow[[:space:]]*chain|kit[[:space:]]+de[[:space:]]+cadenas?|juego[[:space:]]+de[[:space:]]+cadenas?|cadenas?[[:space:]]+para[[:space:]]+nieve|nieve[[:space:]]+y[[:space:]]+barro|cadena[[:space:]]+nieve)([^[:alnum:]]|$)'
+    OR COALESCE(p.marca, '') ~* '(^|[^[:alnum:]])(cadena|cadenas|snow[[:space:]]*chain|kit[[:space:]]+de[[:space:]]+cadenas?|juego[[:space:]]+de[[:space:]]+cadenas?|cadenas?[[:space:]]+para[[:space:]]+nieve|nieve[[:space:]]+y[[:space:]]+barro|cadena[[:space:]]+nieve)([^[:alnum:]]|$)'
+  )
 GROUP BY p.size_id, (ps.captured_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date;
 
 CREATE UNIQUE INDEX size_daily_stats_size_dia_uidx

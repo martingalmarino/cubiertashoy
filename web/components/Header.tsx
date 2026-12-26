@@ -12,6 +12,7 @@ import type { Medida } from "@/lib/types";
 
 const nav = [
   { href: "/medidas", label: "Medidas" },
+  { href: "/marca", label: "Marcas" },
   { href: "/auto", label: "Autos" },
   { href: "/cuotas", label: "Cuotas" },
 ] as const;

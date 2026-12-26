@@ -9,11 +9,13 @@ import { PricesSourceBanner } from "@/components/PricesSourceBanner";
 import { StoreTable } from "@/components/StoreTable";
 import {
   getIndexableMedidaMarcaPairs,
+  getMarcaCatalog,
   getMedida,
   getOfertasByMedidaAndMarca,
   isExampleData,
   MIN_INDEXABLE_OFFERS,
 } from "@/lib/data";
+import { displayMarcaNombre } from "@/lib/marca-nombre";
 import { formatARS } from "@/lib/format";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
 
@@ -30,22 +32,17 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { slug, marca } = await params;
   const medida = getMedida(slug);
-  if (!medida) return { title: "No encontrada" };
+  if (!medida) return { title: "No encontrada", robots: { index: false, follow: false } };
 
   const ofertas = await getOfertasByMedidaAndMarca(slug, marca);
   const thin = ofertas.length < MIN_INDEXABLE_OFFERS;
-  const nombre =
-    ofertas[0]?.marca ??
-    marca
-      .split("-")
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" ");
+  const nombre = displayMarcaNombre(marca, ofertas[0]?.marca);
   const desde = ofertas[0]?.precioEfectivo;
   const title =
     desde != null
       ? `Precio neumáticos ${nombre} ${medida.label} | desde ${formatARS(desde)} | ${SITE_NAME_SHORT}`
       : `Precio neumáticos ${nombre} ${medida.label} | ${SITE_NAME_SHORT}`;
-  const description = `Compará precios de neumáticos ${nombre} ${medida.label} en Argentina. Efectivo, tarjeta y cuotas.`;
+  const description = `Compará precios de neumáticos ${nombre} ${medida.label} en Argentina. También: cubiertas ${nombre}. Efectivo, tarjeta y cuotas.`;
 
   return {
     title: { absolute: title },
@@ -62,12 +59,7 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
   if (!medida) notFound();
 
   const ofertas = await getOfertasByMedidaAndMarca(slug, marca);
-  const nombre =
-    ofertas[0]?.marca ??
-    marca
-      .split("-")
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" ");
+  const nombre = displayMarcaNombre(marca, ofertas[0]?.marca);
   const thin = ofertas.length < MIN_INDEXABLE_OFFERS;
   const ejemplo = isExampleData(ofertas);
   const desde = ofertas[0]?.precioEfectivo ?? null;
@@ -77,6 +69,10 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
       : null;
   const base = getSiteUrl();
   const pageUrl = `${base}/medida/${slug}/${marca}`;
+
+  // Solo enlazar /marca/{slug} si la marca existe (tiene ofertas); si no, 404.
+  const catalog = await getMarcaCatalog();
+  const marcaExiste = catalog.some((m) => m.slug === marca);
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -98,7 +94,7 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
       ? {
           "@context": "https://schema.org",
           "@type": "Product",
-          name: `Cubierta ${nombre} ${medida.label}`,
+          name: `Neumáticos ${nombre} ${medida.label}`,
           brand: { "@type": "Brand", name: nombre },
           category: "Cubiertas / Neumáticos",
           offers: {
@@ -129,9 +125,10 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
         <header className="mt-6 flex flex-col items-start gap-3 sm:mt-8">
           <MedidaBadge label={medida.label} />
           <h1 className="text-3xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-4xl">
-            Precio cubiertas {nombre} {medida.label}
+            Precio de neumáticos {nombre} {medida.label}
           </h1>
           <p className="text-tinta-500">
+            Cubiertas {nombre} en {medida.label}.{" "}
             <span className="font-mono tabular-nums">{ofertas.length}</span>{" "}
             {ofertas.length === 1 ? "oferta" : "ofertas"}
             {desde != null ? (
@@ -151,12 +148,14 @@ export default async function MedidaMarcaPage({ params }: PageProps) {
             >
               Todas las marcas {medida.label}
             </Link>
-            <Link
-              href={`/marca/${marca}`}
-              className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm font-medium text-tinta-700 hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600"
-            >
-              Más de {nombre}
-            </Link>
+            {marcaExiste ? (
+              <Link
+                href={`/marca/${marca}`}
+                className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm font-medium text-tinta-700 hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600"
+              >
+                Más de {nombre}
+              </Link>
+            ) : null}
             <Link
               href={`/rodado/${medida.rodado}`}
               className="inline-flex min-h-11 items-center rounded-full border border-borde bg-superficie px-4 text-sm font-medium text-tinta-700 hover:border-accion-600 focus-visible:ring-2 focus-visible:ring-accion-600"

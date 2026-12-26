@@ -2,10 +2,11 @@ import type { MetadataRoute } from "next";
 import {
   getIndexableMarcaSlugs,
   getIndexableMedidaMarcaPairs,
+  getIndexableMedidaSlugs,
   getIndexableRodados,
   getLastSnapshotAt,
+  getLastSnapshotByMarca,
   getLastSnapshotByMedida,
-  getMedidas,
   getOfertasConCuotas,
   getVehicles,
   MIN_INDEXABLE_OFFERS,
@@ -17,21 +18,31 @@ export const SITEMAP_CHUNK_SIZE = 4500;
 
 export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl();
-  const medidas = getMedidas();
   const vehicles = getVehicles();
-  const [marcaSlugs, medidaMarca, rodados, cuotas, lastGlobal, lastByMedida] =
-    await Promise.all([
-      getIndexableMarcaSlugs(),
-      getIndexableMedidaMarcaPairs(),
-      getIndexableRodados(),
-      getOfertasConCuotas(),
-      getLastSnapshotAt(),
-      getLastSnapshotByMedida(),
-    ]);
+  const [
+    medidaSlugs,
+    marcaSlugs,
+    medidaMarca,
+    rodados,
+    cuotas,
+    lastGlobal,
+    lastByMedida,
+    lastByMarca,
+  ] = await Promise.all([
+    getIndexableMedidaSlugs(),
+    getIndexableMarcaSlugs(),
+    getIndexableMedidaMarcaPairs(),
+    getIndexableRodados(),
+    getOfertasConCuotas(),
+    getLastSnapshotAt(),
+    getLastSnapshotByMedida(),
+    getLastSnapshotByMarca(),
+  ]);
 
   const fallback = lastGlobal ?? new Date();
 
-  const lastFor = (slug: string) => lastByMedida.get(slug) ?? fallback;
+  const lastForMedida = (slug: string) => lastByMedida.get(slug) ?? fallback;
+  const lastForMarca = (slug: string) => lastByMarca.get(slug) ?? fallback;
 
   const entries: MetadataRoute.Sitemap = [
     {
@@ -44,6 +55,12 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       url: `${base}/medidas`,
       lastModified: fallback,
       changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${base}/marca`,
+      lastModified: fallback,
+      changeFrequency: "daily",
       priority: 0.85,
     },
     {
@@ -64,9 +81,10 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.3,
     },
-    ...medidas.map((m) => ({
-      url: `${base}/medida/${m.slug}`,
-      lastModified: lastFor(m.slug),
+    // Solo medidas con ≥1 oferta (0 ofertas → 200 + noindex, fuera del sitemap).
+    ...medidaSlugs.map((slug) => ({
+      url: `${base}/medida/${slug}`,
+      lastModified: lastForMedida(slug),
       changeFrequency: "daily" as const,
       priority: 0.9,
     })),
@@ -76,15 +94,16 @@ export async function buildSitemapEntries(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.85,
     })),
+    // Solo marcas con ≥ MIN_INDEXABLE_OFFERS (sin ofertas → no hay página 200 indexable).
     ...marcaSlugs.map((slug) => ({
       url: `${base}/marca/${slug}`,
-      lastModified: fallback,
+      lastModified: lastForMarca(slug),
       changeFrequency: "daily" as const,
       priority: 0.8,
     })),
     ...medidaMarca.map(({ slug, marca }) => ({
       url: `${base}/medida/${slug}/${marca}`,
-      lastModified: lastFor(slug),
+      lastModified: lastForMedida(slug),
       changeFrequency: "daily" as const,
       priority: 0.75,
     })),

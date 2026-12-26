@@ -12,6 +12,7 @@ import {
   isExampleData,
   MIN_INDEXABLE_OFFERS,
 } from "@/lib/data";
+import { displayMarcaNombre } from "@/lib/marca-nombre";
 import { formatARS } from "@/lib/format";
 import { getSiteUrl, SITE_NAME_SHORT } from "@/lib/site";
 
@@ -30,11 +31,17 @@ export async function generateMetadata({
   const { slug } = await params;
   const catalog = await getMarcaCatalog();
   const marca = catalog.find((m) => m.slug === slug);
-  if (!marca) return { title: "Marca no encontrada" };
+  if (!marca) {
+    return {
+      title: "Marca no encontrada",
+      robots: { index: false, follow: false },
+    };
+  }
 
   const thin = marca.ofertasCount < MIN_INDEXABLE_OFFERS;
-  const title = `Neumáticos ${marca.nombre}: precios y medidas | ${SITE_NAME_SHORT}`;
-  const description = `Precios de neumáticos ${marca.nombre} en Argentina. Desde ${formatARS(marca.precioMin)}. Compará medidas y tiendas.`;
+  const nombre = displayMarcaNombre(slug, marca.nombre);
+  const title = `Neumáticos ${nombre}: precios y medidas | ${SITE_NAME_SHORT}`;
+  const description = `Precios de neumáticos ${nombre} en Argentina. Desde ${formatARS(marca.precioMin)}. Compará medidas y tiendas.`;
 
   return {
     title: { absolute: title },
@@ -51,28 +58,30 @@ export default async function MarcaPage({ params }: PageProps) {
   const marca = catalog.find((m) => m.slug === slug);
   if (!marca) notFound();
 
+  const nombre = displayMarcaNombre(slug, marca.nombre);
   const ofertas = await getOfertasByMarca(slug);
   const top = ofertas.slice(0, 6);
   const ejemplo = isExampleData(ofertas);
   const thin = marca.ofertasCount < MIN_INDEXABLE_OFFERS;
   const base = getSiteUrl();
   const pageUrl = `${base}/marca/${slug}`;
+  const marcasHub = `${base}/marca`;
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Inicio", item: base },
-      { "@type": "ListItem", position: 2, name: "Marcas", item: `${base}/marca/${slug}` },
-      { "@type": "ListItem", position: 3, name: marca.nombre, item: pageUrl },
+      { "@type": "ListItem", position: 2, name: "Marcas", item: marcasHub },
+      { "@type": "ListItem", position: 3, name: nombre, item: pageUrl },
     ],
   };
 
   const productLd = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: `Cubiertas ${marca.nombre}`,
-    brand: { "@type": "Brand", name: marca.nombre },
+    name: `Neumáticos ${nombre}`,
+    brand: { "@type": "Brand", name: nombre },
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "ARS",
@@ -92,15 +101,17 @@ export default async function MarcaPage({ params }: PageProps) {
         <Breadcrumbs
           items={[
             { label: "Inicio", href: "/" },
-            { label: marca.nombre },
+            { label: "Marcas", href: "/marca" },
+            { label: nombre },
           ]}
         />
 
         <header className="mt-6 max-w-3xl sm:mt-8">
           <h1 className="text-3xl font-semibold tracking-[-0.02em] text-tinta-900 sm:text-4xl">
-            Cubiertas {marca.nombre}: precios y medidas
+            Neumáticos {nombre}: precios y medidas
           </h1>
           <p className="mt-2 text-tinta-500">
+            Compará cubiertas {nombre} por medida.{" "}
             <span className="font-mono tabular-nums">{marca.ofertasCount}</span>{" "}
             ofertas · desde{" "}
             <span className="font-mono tabular-nums">
@@ -115,7 +126,7 @@ export default async function MarcaPage({ params }: PageProps) {
 
         {thin ? (
           <p className="mt-8 rounded-xl border border-borde bg-fondo px-4 py-6 text-sm text-tinta-500">
-            Todavía hay pocas ofertas de {marca.nombre}. Volvé más tarde.
+            Todavía hay pocas ofertas de {nombre}. Volvé más tarde.
           </p>
         ) : null}
 
